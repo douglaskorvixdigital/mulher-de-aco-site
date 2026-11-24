@@ -189,7 +189,9 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
   .hero { min-height: 100svh; display: grid; align-items: center; overflow: hidden; color: #fff; padding-top: calc(env(safe-area-inset-top, 0px) + 96px); padding-bottom: 64px; }
   .hero-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #0B2C86 0%, #1C5FDB 42%, #6FB3F5 74%, #FFD58A 100%); }
   .hero-sun { position: absolute; left: 66%; top: 74%; width: 80vmax; height: 80vmax; margin: -40vmax 0 0 -40vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255, 243, 207, .95) 0%, rgba(255, 201, 77, .5) 18%, rgba(255, 201, 77, .1) 42%, rgba(255, 201, 77, 0) 62%); pointer-events: none; }
-  .hero-horizon { position: absolute; left: 0; right: 0; top: 74%; height: 2px; background: var(--sunlight); }
+  /* the horizon belongs to the landscape: it rises out of the sky to the right of the copy, never through it */
+  .hero-horizon { position: absolute; left: 0; right: 0; top: 74%; height: 2px; background: var(--sunlight);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 62%); mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 62%); }
   .hero-maria { position: absolute; right: 12vw; bottom: 0; height: min(86svh, 720px); width: auto; filter: drop-shadow(0 30px 50px rgba(14, 46, 143, .45)); }
   .hero-copy { position: relative; z-index: 2; display: grid; gap: 20px; max-width: 760px; }
   .hero-kicker { color: #FFE3A0; }
@@ -197,7 +199,7 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
   .hero-sub { margin: 0; font-family: var(--font-monument); letter-spacing: .08em; font-size: clamp(14px, 1.2vw, 18px); color: #FFE3A0; }
   .hero-lede { margin: 0; max-width: 40ch; font-size: clamp(17px, 1.35vw, 20px); color: #EEF4FF; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-  .hero .hero-line-btn { color: #fff; }
+  .hero .hero-line-btn { color: #fff; background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .hero .hero-line-btn:hover { background: rgba(255, 255, 255, .14); }
   .replay { color: #fff; opacity: .85; text-decoration: none; justify-self: start; }
   .replay:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
@@ -216,7 +218,7 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
   .mission-sign { color: var(--color-muted-foreground); }
 
   /* EDITION */
-  .edition { padding-block: 14vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7vw; align-items: center; background: linear-gradient(180deg, #F6F9FF 0%, #E5EFFF 100%); }
+  .edition { overflow: hidden; overflow: clip; padding-block: 14vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7vw; align-items: center; background: linear-gradient(180deg, #F6F9FF 0%, #E5EFFF 100%); }
   .ed-object { position: relative; justify-self: center; display: block; width: min(100%, calc(min(78svh, 807px) * 612 / 807)); }
   .ed-light { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 201, 77, .45) 0%, rgba(255, 201, 77, 0) 62%); pointer-events: none; }
   .ed-object img { position: relative; display: block; width: 100%; height: auto; box-shadow: 0 40px 80px -30px rgba(11, 31, 77, .55); transition: transform 900ms var(--ease-out), box-shadow 900ms var(--ease-out); }

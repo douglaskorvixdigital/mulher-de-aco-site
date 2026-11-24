@@ -5,7 +5,7 @@
   "scripts": {
     "astro": "astro",
     "dev": "wix dev",
-    "dev:local": "astro dev",
+    "dev:local": "astro dev --host",
     "build": "wix build",
     "wix": "wix",
     "preview": "wix preview",
@@ -15,9 +15,8 @@
     "skills": "wix skills"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "5.3.0",
-    "@fontsource-variable/hanken-grotesk": "5.3.0",
-    "@fontsource/instrument-serif": "5.3.0",
+    "@fontsource-variable/cinzel": "5.3.0",
+    "@fontsource-variable/epilogue": "5.3.0",
     "@tailwindcss/vite": "^4.1.7",
     "@wix/astro": "^3.0.0",
     "@wix/astro-pages": "^3.0.0",

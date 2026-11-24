@@ -1,47 +1,58 @@
-@import '@fontsource-variable/bricolage-grotesque/opsz.css';
-@import '@fontsource-variable/hanken-grotesk/wght.css';
-@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource-variable/cinzel/wght.css';
+@import '@fontsource-variable/epilogue/wght.css';
 @import 'tailwindcss';
 
-/* ─── A Mulher de Aço · Luxury Editorial Cinematic ─────────────────────────────────────
-   Navy is the ground and the identity. Metallic gold is a finish, never a fill: hairlines,
-   numerals, icons, focus, the line that leads every transition. White carries reading and air.
+/* ─── A Mulher de Aço · Luxury Cinematic World ──────────────────────────────────────────
+   Palette taken from the cover of Edition 01: a living sky (royal → celestial), the light of a
+   sunrise (solar gold), white for air and reading. Deep blue only where a scene needs night.
+   Type: Cinzel, the monumental capitals of the masthead and of film posters, for short lines of
+   voice; Epilogue, contemporary and very legible, for everything else.
    Every shipped Wix component reads these tokens; restyle tokens, never shipped markup.
    Contrast: every text pair below holds WCAG 4.5:1 on its own ground. */
 @theme {
-  --color-background: #06122B;          /* deep navy */
-  --color-foreground: #FFFFFF;
-  --color-primary: #D7B565;             /* gold, the action colour */
-  --color-primary-foreground: #06122B;
-  --color-secondary: #0B1E44;           /* raised navy */
-  --color-secondary-foreground: #FFFFFF;
-  --color-muted-foreground: #A9B6CF;    /* 8.4:1 on navy */
-  --color-border: #1E3263;
-  --color-destructive: #FF9A8B;
-  --color-accent: #D7B565;
+  --color-background: #F6F9FF;          /* sky-white */
+  --color-foreground: #0B1F4D;          /* royal ink, 15:1 */
+  --color-primary: #1748C9;             /* royal blue: the action colour (7.1:1 with white) */
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #E5EFFF;
+  --color-secondary-foreground: #0B1F4D;
+  --color-muted-foreground: #4A5B80;    /* 6.4:1 on sky-white */
+  --color-border: #CBDAF3;
+  --color-destructive: #B3261E;
+  --color-accent: #C98A10;
 
-  --color-navy: #06122B;
-  --color-navy-2: #0B1E44;
-  --color-navy-3: #13295A;
+  --color-royal: #1748C9;
+  --color-royal-deep: #0E2E8F;          /* the night of a scene, never the page */
+  --color-ink: #0B1F4D;
+  --color-celestial: #7CC1FF;
+  --color-sky: #BFE0FF;
+  --color-sky-white: #F6F9FF;
   --color-white: #FFFFFF;
-  --color-paper: #F6F4EF;               /* white with a breath of warmth, for long reading */
-  --color-ink: #06122B;
-  --color-mist: #A9B6CF;
-  --color-gold: #D7B565;                /* 9.6:1 on navy */
-  --color-gold-light: #F3DE9F;
-  --color-gold-deep: #85641C;           /* gold that reads on white (5.0:1) */
+  --color-sun: #FFC94D;                 /* solar gold, light */
+  --color-gold: #E9A92B;                /* solar gold */
+  --color-gold-ink: #8A5A00;            /* gold that reads as text on white (6.1:1) */
+  --color-gold-on-blue: #FFD98A;        /* gold that reads on royal (6.0:1) */
+  /* legacy aliases from earlier passes (kept so no shipped page breaks) */
+  --color-navy: #0E2E8F;
+  --color-navy-2: #1748C9;
+  --color-navy-3: #2458DD;
+  --color-mist: #4A5B80;
+  --color-paper: #FFFFFF;
+  --color-gold-light: #FFD98A;
+  --color-gold-deep: #8A5A00;
 
-  --radius-lg: 2px;
-  --radius-md: 2px;
-  --radius-sm: 2px;
-  --radius-control: 2px;                /* sharp, tailored: no pills */
+  --radius-lg: 6px;
+  --radius-md: 4px;
+  --radius-sm: 3px;
+  --radius-control: 999px;
 
-  --font-sans: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Hanken Grotesk Variable', system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', 'Times New Roman', serif;
+  --font-sans: 'Epilogue Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Epilogue Variable', system-ui, sans-serif;
+  --font-monument: 'Cinzel Variable', 'Trajan Pro', serif;
+  --font-serif: 'Cinzel Variable', serif;
 
-  --ease-cine: cubic-bezier(.77, 0, .175, 1);   /* curtains and wipes: slow in, slow out */
-  --ease-out: cubic-bezier(.16, 1, .3, 1);      /* arrivals: decisive, soft landing */
+  --ease-cine: cubic-bezier(.77, 0, .175, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
 }
 
 :root {
@@ -49,9 +60,11 @@
   --t-std: 520ms;
   --t-cine: 1000ms;
   --gutter: max(20px, 4.5vw);
-  /* metallic gold: a finish for lines and small marks only */
-  --gold-metal: linear-gradient(100deg, #8A6A22 0%, #D7B565 30%, #FFF0C2 48%, #D7B565 62%, #8A6A22 100%);
-  color-scheme: dark;
+  /* light, not chrome: the sun on a horizon */
+  --sunlight: linear-gradient(90deg, rgba(255, 201, 77, 0) 0%, #FFC94D 30%, #FFF3CF 50%, #FFC94D 70%, rgba(255, 201, 77, 0) 100%);
+  --gold-metal: linear-gradient(100deg, #C98A10 0%, #FFC94D 40%, #FFF0C4 52%, #E9A92B 70%, #C98A10 100%);
+  --sky: linear-gradient(180deg, #0E3FB8 0%, #1C63E0 38%, #5FA8F5 72%, #BFE0FF 100%);
+  color-scheme: light;
 }
 
 @layer base {
@@ -63,10 +76,9 @@
     font-size: 17px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
-    font-optical-sizing: auto;
   }
-  ::selection { background: var(--color-gold); color: var(--color-navy); }
-  :focus-visible { outline: 1px solid var(--color-gold); outline-offset: 4px; }
+  ::selection { background: var(--color-sun); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
   a { color: inherit; }
   h1, h2, h3 { text-wrap: balance; font-family: var(--font-display); }
   p { text-wrap: pretty; }
@@ -77,74 +89,64 @@
     padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
     padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
   }
-  /* small caps-style labels: section names, counters, metadata */
-  .label {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-  }
-  .display {
-    font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -.035em;
-    line-height: .95;
-  }
-  .numeral { font-family: var(--font-serif); font-weight: 400; letter-spacing: -.01em; line-height: 1; }
+  .label { font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+  /* the masthead voice: short lines only */
+  .monument { font-family: var(--font-monument); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
+  .display { font-family: var(--font-display); font-weight: 600; letter-spacing: -.035em; line-height: 1; }
+  .numeral { font-family: var(--font-monument); font-weight: 500; letter-spacing: .02em; line-height: 1; }
+  .rule { display: block; height: 1px; background: var(--sunlight); }
 
-  /* the metallic hairline: the brand's signature mark */
-  .rule { display: block; height: 1px; background: var(--gold-metal); background-size: 200% 100%; }
-
-  /* buttons: tailored, sharp, gold line that draws on hover */
   .btn {
-    position: relative; display: inline-flex; align-items: center; gap: 14px;
-    min-height: 54px; padding: 0 26px; border-radius: 2px;
-    font-family: var(--font-sans); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase;
-    text-decoration: none; overflow: hidden; isolation: isolate;
-    transition: color var(--t-std) var(--ease-out), border-color var(--t-std) var(--ease-out), transform var(--t-quick) var(--ease-out);
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 52px; padding: 0 28px; border-radius: 999px;
+    font-family: var(--font-sans); font-weight: 600; font-size: 15px; letter-spacing: .01em;
+    text-decoration: none; overflow: hidden; isolation: isolate; cursor: pointer;
+    transition: transform var(--t-quick) var(--ease-out), box-shadow var(--t-std) var(--ease-out), background-color var(--t-std) var(--ease-out), color var(--t-std) var(--ease-out);
   }
-  .btn:active { transform: scale(.98); }
+  .btn:active { transform: scale(.97); }
   .btn .arr { display: inline-block; transition: transform var(--t-std) var(--ease-out); }
   .btn:hover .arr { transform: translateX(5px); }
-  /* primary: gold metallic face; a white sweep crosses it on hover */
-  .btn-gold { background: var(--gold-metal); background-size: 220% 100%; background-position: 0% 0; color: var(--color-navy); transition: background-position var(--t-cine) var(--ease-out), transform var(--t-quick) var(--ease-out); }
-  .btn-gold:hover { background-position: 100% 0; }
-  /* secondary: hairline frame; navy fills from the bottom on hover */
-  .btn-line { border: 1px solid rgba(215, 181, 101, .55); color: var(--color-white); }
-  .btn-line::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-navy-3); transform: scaleY(0); transform-origin: bottom; transition: transform var(--t-std) var(--ease-out); }
-  .btn-line:hover::before { transform: scaleY(1); }
-  .btn-line:hover { border-color: var(--color-gold); }
+  /* primary: solar gold; a sunrise passes over it on hover */
+  .btn-gold { background: var(--color-sun); color: var(--color-ink); box-shadow: 0 10px 30px -12px rgba(201, 138, 16, .7); }
+  .btn-gold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .75) 50%, transparent 70%); transform: translateX(-120%); transition: transform var(--t-cine) var(--ease-out); }
+  .btn-gold:hover::before { transform: translateX(120%); }
+  .btn-royal { background: var(--color-royal); color: #fff; box-shadow: 0 10px 30px -14px rgba(23, 72, 201, .8); }
+  .btn-royal:hover { background: #1F57E6; }
+  .btn-line { border: 1.5px solid currentColor; color: var(--color-royal); background: transparent; }
+  .btn-line:hover { background: rgba(23, 72, 201, .08); }
+  .on-blue .btn-line { color: #fff; }
+  .on-blue .btn-line:hover { background: rgba(255, 255, 255, .12); }
 
-  /* text link whose gold underline draws from the left */
   .link-draw { position: relative; text-decoration: none; padding-block: 4px; }
-  .link-draw::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--gold-metal);
-    transform: scaleX(0); transform-origin: right; transition: transform var(--t-std) var(--ease-out);
-  }
+  .link-draw::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--color-gold); transform: scaleX(0); transform-origin: right; transition: transform var(--t-std) var(--ease-out); }
   .link-draw:hover::after, .link-draw[aria-current="page"]::after { transform: scaleX(1); transform-origin: left; }
 
-  /* white chapter: reading surfaces and the light half of the identity */
-  .light {
-    --color-background: #FFFFFF; --color-foreground: #06122B; --color-muted-foreground: #4B5876;
-    --color-border: #DCD8CF; --color-primary: #06122B; --color-primary-foreground: #FFFFFF;
-    --color-secondary: #F6F4EF; --color-destructive: #B3261E;
-    background: var(--color-background); color: var(--color-foreground); color-scheme: light;
+  /* a royal-blue chapter: the living sky of the cover */
+  .on-blue {
+    --color-background: #1748C9; --color-foreground: #FFFFFF; --color-muted-foreground: #DCE8FF;
+    --color-border: rgba(255, 255, 255, .22); --color-primary: #FFC94D; --color-primary-foreground: #0B1F4D;
+    --color-secondary: #1F57E6;
+    background: radial-gradient(120% 90% at 80% 0%, #3C7CF0 0%, #1748C9 45%, #0E2E8F 100%);
+    color: var(--color-foreground); color-scheme: dark;
   }
-  .light .btn-line { color: var(--color-navy); border-color: rgba(133, 100, 28, .6); }
-  .light .btn-line::before { background: var(--color-paper); }
-
-  /* image frames: a mask the reveal animations open */
-  .frame { position: relative; overflow: hidden; background: var(--color-navy-2); }
+  .light { background: #FFFFFF; }
+  .frame { position: relative; overflow: hidden; background: var(--color-secondary); }
   .frame > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Maria from the cover, without a box: edges dissolve into the scene, no zoom */
+  .maria {
+    /* the clean centre of the cover (x150–480, y150–745 of 612×807): Maria in her own world, no text,
+       dissolved at every edge so no frame or box remains */
+    position: relative; aspect-ratio: 330 / 595;
+    background: url("/images/edicao-01-capa.webp") no-repeat;
+    background-size: 185.45% auto; background-position: 53.19% 70.7%;
+    -webkit-mask-image: radial-gradient(50% 55% at 50% 46%, #000 44%, rgba(0, 0, 0, .6) 70%, transparent 100%);
+    mask-image: radial-gradient(50% 55% at 50% 46%, #000 44%, rgba(0, 0, 0, .6) 70%, transparent 100%);
+  }
 }
 
 @layer utilities {
-  .eyebrow {
-    font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
-    color: var(--color-gold);
-  }
-  .light .eyebrow { color: var(--color-gold-deep); }
+  .eyebrow { font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--color-gold-ink); }
+  .on-blue .eyebrow { color: var(--color-gold-on-blue); }
 }
 
 @media (prefers-reduced-motion: reduce) {

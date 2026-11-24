@@ -1,0 +1,328 @@
+---
+// The cinematic entrance — one world, one camera, four beats the visitor advances by clicking.
+//   1 · A mulher     Maria in the world of her cover: the clean centre of the photograph (no text),
+//                    dissolved into a living sky. The camera holds, contemplative.
+//   2 · A jornada    dolly forward: the camera passes Maria, a flag sweeps past the lens, and the
+//                    monuments emerge from the haze along a road of light toward the sunset.
+//   3 · Conexão      tilt up: the ground falls away, clouds cross the lens, the globe rises with a
+//                    ribbon of flags and the routes from Brazil drawing out.
+//   4 · Destino      the globe comes to the camera and becomes a passage: a circle of light opens
+//                    onto the magazine and its purpose.
+// Drawn for this site in SVG/CSS; the only photograph is the cover of Edition 01.
+const SCENES = [
+  { id: 1, label: "A mulher", next: "Começar a jornada", kicker: "A Mulher de Aço · The Woman of Steel", title: ["Toda jornada", "começa com uma mulher"], text: "Uma revista internacional feita por e sobre mulheres que reconstruíram a vida do outro lado da fronteira." },
+  { id: 2, label: "A jornada", next: "Seguir", kicker: "Beyond Borders, Beyond Limits", title: ["Atravessar", "fronteiras"], text: "Cada travessia carrega uma história de recomeço, trabalho e coragem longe de casa." },
+  { id: 3, label: "Conexão", next: "Chegar", kicker: "From Brazil to the world", title: ["Do Brasil", "para o mundo"], text: "Mulheres de diferentes origens e países, ligadas por histórias que merecem ser contadas." },
+  { id: 4, label: "Destino", next: "", kicker: "Edição 01 · Novembro 2026", title: ["Muitas", "histórias"], text: "Nasce da história de uma mulher, mas existe para dar visibilidade às histórias de muitas mulheres." },
+];
+const ARC_FLAGS = ["ar", "mx", "us", "ca", "br", "pt", "es", "fr", "it", "de", "ng", "jp"];
+---
+<section id="intro" class="intro" aria-label="Introdução: a jornada A Mulher de Aço" data-scene="1">
+  <div class="stage" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="rays"></div>
+    <div class="sun"></div>
+
+    <!-- high clouds, always drifting -->
+    <div class="clouds far-clouds">
+      <i style="--x:6%;--y:12%;--w:34vw;--d:120s"></i><i style="--x:58%;--y:8%;--w:28vw;--d:150s"></i><i style="--x:30%;--y:22%;--w:22vw;--d:100s"></i>
+    </div>
+
+    <!-- the world: every layer scales and moves from the vanishing point -->
+    <div class="world">
+      <div class="layer l-far" data-depth="0.25">
+        <svg viewBox="0 0 1600 240" preserveAspectRatio="none" class="skyline">
+          <defs><linearGradient id="skF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E8FD9" /><stop offset="1" stop-color="#9DBFEA" /></linearGradient></defs>
+          <path fill="url(#skF)" d="M0 240V160h38v-26h26v44h24v-62h20v-22h12v22h18v82h30v-36h36v-54h16v-16h18v16h14v90h28v-44h24v36h32v-100h9v-18h7v18h11v100h30v-26h36v-54h22v54h28v-82h18v-26h12v26h16v108h36v-44h28v-36h18v80h32v-62h26v-24h11v24h14v90h36v-36h40v-44h20v-26h12v26h13v80h28v-54h24v-18h16v18h18v72h36v-44h28v62h24v-108h14v-26h9v26h13v108h31v-36h36v-62h18v62h28v-26h36v54h36v-72h22v72h36V240z" />
+        </svg>
+      </div>
+
+      <div class="layer l-mid" data-depth="0.55">
+        <!-- backlit silhouettes: deep blue bodies, sunlight on the rims -->
+        <svg class="m-pyramids" viewBox="0 0 700 300">
+          <defs>
+            <linearGradient id="pyLit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3CD80" stop-opacity=".92" /><stop offset="1" stop-color="#9C7434" stop-opacity=".75" /></linearGradient>
+            <linearGradient id="pyShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2C55A8" /><stop offset="1" stop-color="#173A86" /></linearGradient>
+          </defs>
+          <polygon points="60,300 300,40 300,300" fill="url(#pyShade)" />
+          <polygon points="300,40 560,300 300,300" fill="url(#pyLit)" />
+          <polyline points="60,300 300,40 560,300" fill="none" stroke="#FFE6A6" stroke-width="1.5" stroke-opacity=".9" />
+          <polygon points="470,300 590,165 590,300" fill="url(#pyShade)" opacity=".9" />
+          <polygon points="590,165 700,300 590,300" fill="url(#pyLit)" opacity=".9" />
+        </svg>
+        <svg class="m-colosseum" viewBox="0 0 560 230">
+          <defs>
+            <linearGradient id="coB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A54A6" /><stop offset="1" stop-color="#173A86" /></linearGradient>
+            <pattern id="coA" width="38" height="50" patternUnits="userSpaceOnUse"><rect width="38" height="50" fill="url(#coB)" /><path d="M9 50V24a10 10 0 0 1 20 0v26z" fill="#FFE6A6" fill-opacity=".32" /></pattern>
+          </defs>
+          <path d="M0 230V64Q280 8 560 64V230z" fill="url(#coA)" />
+          <path d="M0 64Q280 8 560 64" fill="none" stroke="#FFE6A6" stroke-width="2.5" />
+          <path d="M0 116Q280 72 560 116M0 168Q280 136 560 168" fill="none" stroke="#173A86" stroke-width="6" />
+        </svg>
+        <svg class="m-liberty" viewBox="0 0 220 560">
+          <defs><linearGradient id="liB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2A54A6" /><stop offset="1" stop-color="#173A86" /></linearGradient></defs>
+          <g fill="url(#liB)">
+            <path d="M54 560V470h112v90z" /><path d="M68 470l12-58h60l12 58z" />
+            <path d="M88 412c-8-46-2-104 3-140l-16-62c-3-12 10-16 16-7l11 34 7-46h14l4 68c7 34 11 104 4 153z" />
+            <path d="M120 206l30-124 12 3-26 126z" /><path d="M145 84l14-26 11 7-12 23z" />
+            <circle cx="108" cy="190" r="16" />
+            <path d="M92 177l-12-20M101 172l-4-23M110 171l3-24M119 173l9-20M126 181l14-13" stroke="#173A86" stroke-width="4" />
+          </g>
+          <path d="M150 58c-7-12 2-23 7-30 5 9 14 18 4 30z" fill="#FFD36E" />
+          <circle cx="155" cy="44" r="22" fill="#FFD36E" opacity=".25" />
+          <path d="M162 85l-26 126" stroke="#FFE6A6" stroke-width="1.5" opacity=".8" />
+        </svg>
+      </div>
+
+      <!-- the road of light toward the horizon -->
+      <div class="layer l-path" data-depth="0.85">
+        <svg viewBox="0 0 1000 340" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CF" stop-opacity=".05" /><stop offset="1" stop-color="#FFE6A6" stop-opacity=".75" /></linearGradient>
+            <linearGradient id="step" x1="0" x2="1"><stop offset="0" stop-color="#E9A92B" stop-opacity="0" /><stop offset=".5" stop-color="#FFE6A6" /><stop offset="1" stop-color="#E9A92B" stop-opacity="0" /></linearGradient>
+          </defs>
+          <polygon points="470,0 530,0 1000,340 0,340" fill="url(#road)" />
+          <g stroke="url(#step)" stroke-width="2"><line x1="440" y1="22" x2="560" y2="22" /><line x1="400" y1="56" x2="600" y2="56" /><line x1="340" y1="104" x2="660" y2="104" /><line x1="262" y1="168" x2="738" y2="168" /><line x1="160" y1="248" x2="840" y2="248" /></g>
+        </svg>
+      </div>
+
+      <!-- Maria in the world of her cover -->
+      <div class="layer l-plate" data-depth="0">
+        <div class="plate" role="presentation"></div>
+      </div>
+
+      <!-- the globe and its ribbon of flags -->
+      <div class="layer l-globe" data-depth="0">
+        <div class="globe-wrap">
+          <div class="flag-arc">
+            {ARC_FLAGS.map((f, i) => <span class={`flag flag-${f}`} style={`--a:${-75 + (150 / (ARC_FLAGS.length - 1)) * i}deg;--i:${i}`}><i></i></span>)}
+          </div>
+          <svg class="globe" viewBox="0 0 400 400">
+            <defs>
+              <radialGradient id="gEarth" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#BFE6FF" /><stop offset=".3" stop-color="#4C9AF2" /><stop offset=".72" stop-color="#1748C9" /><stop offset="1" stop-color="#0A2A80" /></radialGradient>
+              <radialGradient id="gAtmo" cx="50%" cy="50%" r="50%"><stop offset=".74" stop-color="#FFF1C4" stop-opacity="0" /><stop offset=".86" stop-color="#FFF1C4" stop-opacity=".6" /><stop offset="1" stop-color="#FFF1C4" stop-opacity="0" /></radialGradient>
+              <radialGradient id="gSpec" cx="32%" cy="26%" r="40%"><stop offset="0" stop-color="#fff" stop-opacity=".55" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
+              <clipPath id="gClip"><circle cx="200" cy="200" r="150" /></clipPath>
+            </defs>
+            <circle cx="200" cy="200" r="198" fill="url(#gAtmo)" />
+            <circle cx="200" cy="200" r="150" fill="url(#gEarth)" />
+            <g clip-path="url(#gClip)">
+              <g class="globe-spin" fill="#8FE0B4" fill-opacity=".55">
+                <path d="M150 210c10-8 24-6 30 4s2 26-6 38-14 30-22 30-6-18-10-28-4-36 8-44z" />
+                <path d="M120 120c18-12 46-10 60 0s8 22-6 28-30 4-40 14-26 2-26-12 0-22 12-30z" />
+                <path d="M228 128c14-8 40-6 52 4 10 9 4 20-8 22s-10 14-22 22-24 10-28-2 0-36 6-46z" />
+                <path d="M252 200c14-4 30 2 34 14s-6 30-20 40-30 6-30-10 2-40 16-44z" />
+              </g>
+              <g fill="none" stroke="#FFF1C4" stroke-opacity=".3" stroke-width=".8">
+                <ellipse cx="200" cy="200" rx="150" ry="52" /><ellipse cx="200" cy="200" rx="150" ry="104" /><ellipse cx="200" cy="200" rx="52" ry="150" /><ellipse cx="200" cy="200" rx="104" ry="150" />
+              </g>
+              <circle cx="200" cy="200" r="150" fill="url(#gSpec)" />
+            </g>
+            <g fill="none" stroke="#FFD98A" stroke-width="1.8" stroke-linecap="round" class="routes">
+              <path d="M168 238 C 160 170, 150 140, 150 128" pathLength="1" /><path d="M168 238 C 200 170, 236 150, 246 140" pathLength="1" />
+              <path d="M168 238 C 210 220, 250 214, 268 218" pathLength="1" /><path d="M168 238 C 128 200, 120 170, 124 150" pathLength="1" />
+              <path d="M168 238 C 220 200, 270 170, 300 168" pathLength="1" />
+            </g>
+            <g fill="#FFF8E6" class="pins"><circle cx="168" cy="238" r="5" /><circle cx="150" cy="128" r="3" /><circle cx="246" cy="140" r="3" /><circle cx="268" cy="218" r="3" /><circle cx="124" cy="150" r="3" /><circle cx="300" cy="168" r="3" /></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- foreground: a flare of sunlight that crosses the lens as the camera moves forward -->
+      <div class="layer l-near" data-depth="0">
+        <span class="near-flag"></span>
+      </div>
+    </div>
+
+    <div class="haze"></div>
+    <!-- clouds that cross the lens when the camera tilts to the sky -->
+    <div class="clouds lens-clouds"><i style="--x:-10%;--y:0%;--w:80vw"></i><i style="--x:40%;--y:30%;--w:90vw"></i><i style="--x:5%;--y:62%;--w:70vw"></i></div>
+
+    <!-- destination, seen through the globe -->
+    <div class="dest">
+      <div class="dest-light"></div>
+      <div class="dest-cover-wrap">
+        <img class="dest-cover" src="/images/edicao-01-capa.webp" alt="" width="612" height="807" decoding="async" />
+      </div>
+    </div>
+
+    <div class="vignette"></div>
+    <div class="scrim"></div>
+    <div class="flash"></div>
+  </div>
+
+  <div class="copy" aria-live="polite">
+    {SCENES.map((s) => (
+      <div class="scene-copy" data-copy={s.id} hidden={s.id !== 1}>
+        <p class="kicker"><span class="kicker-rule" aria-hidden="true"></span>{s.kicker}</p>
+        <h2 class="scene-title monument">{s.title.map((line) => <span class="ln"><span>{line}</span></span>)}</h2>
+        <p class="scene-text">{s.text}</p>
+        {s.id === 4 && <button type="button" class="btn btn-gold enter" data-enter>Entrar no portal <span class="arr" aria-hidden="true">→</span></button>}
+      </div>
+    ))}
+  </div>
+
+  <div class="controls">
+    <ol class="progress" aria-label="Progresso da jornada">
+      {SCENES.map((s) => (
+        <li><button type="button" data-goto={s.id} aria-label={`Cena ${s.id}: ${s.label}`} aria-current={s.id === 1 ? "step" : undefined}><span class="pn">{String(s.id).padStart(2, "0")}</span><span class="bar"><i></i></span><span class="pl">{s.label}</span></button></li>
+      ))}
+    </ol>
+    <div class="nav-btns">
+      <button type="button" class="round prev" data-prev aria-label="Cena anterior" disabled><span aria-hidden="true">←</span></button>
+      <button type="button" class="next-btn" data-next data-labels={JSON.stringify(SCENES.map((s) => s.next))}><span class="next-label">{SCENES[0].next}</span><span class="next-arr" aria-hidden="true">→</span></button>
+    </div>
+  </div>
+  <button type="button" class="skip-intro" data-skip>Pular introdução</button>
+  <div class="loader" aria-hidden="true"><span></span></div>
+</section>
+
+<style is:global>
+  html.intro-on { overflow: hidden; }
+  .intro { position: fixed; inset: 0; z-index: 70; overflow: hidden; overflow: clip; color: #fff; background: #0E3FB8; isolation: isolate; }
+  html:not(.intro-on) .intro { display: none; }
+  .stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
+  .stage > *, .world, .world > .layer { position: absolute; inset: 0; pointer-events: none; }
+
+  /* light */
+  .sky { inset: -10%; background: linear-gradient(180deg, var(--s1, #0A2A86) 0%, var(--s2, #1B57D2) 38%, var(--s3, #5A9EEA) 64%, var(--s4, #FFD58A) 86%, var(--s5, #FFF1C4) 100%); }
+  .sun { left: 50%; top: 62%; width: 90vmax; height: 90vmax; margin: -45vmax 0 0 -45vmax; inset: auto; border-radius: 50%; background: radial-gradient(circle, rgba(255, 248, 230, 1) 0%, rgba(255, 214, 120, .65) 12%, rgba(255, 201, 77, .18) 34%, rgba(255, 201, 77, 0) 58%); will-change: transform, opacity; }
+  .rays { inset: -20%; background: repeating-conic-gradient(from 0deg at 50% 62%, rgba(255, 236, 180, .10) 0deg 3deg, rgba(255, 236, 180, 0) 3deg 11deg); -webkit-mask-image: radial-gradient(circle at 50% 62%, #000 0%, transparent 55%); mask-image: radial-gradient(circle at 50% 62%, #000 0%, transparent 55%); animation: rays 14s ease-in-out infinite alternate; }
+  @keyframes rays { from { opacity: .55; transform: rotate(-2deg); } to { opacity: 1; transform: rotate(2deg); } }
+  .haze { background: linear-gradient(180deg, rgba(255, 241, 196, 0) 50%, rgba(255, 241, 196, .45) 62%, rgba(255, 241, 196, 0) 74%); mix-blend-mode: screen; }
+  .vignette { background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(6, 22, 70, .55) 100%); }
+  .scrim { background: linear-gradient(90deg, rgba(8, 30, 96, .72) 0%, rgba(8, 30, 96, .35) 32%, rgba(8, 30, 96, 0) 52%); }
+  .flash { background: radial-gradient(circle at 50% 55%, #FFFBF0 0%, #FFE9B8 40%, rgba(255, 233, 184, 0) 78%); opacity: 0; }
+
+  /* clouds: soft, slow, never the subject */
+  .clouds i { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 3 / 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); filter: blur(2px); }
+  .far-clouds i { opacity: .55; animation: drift var(--d) linear infinite; }
+  @keyframes drift { from { transform: translateX(-8vw); } to { transform: translateX(8vw); } }
+  .lens-clouds { opacity: 0; }
+  .lens-clouds i { background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)); }
+
+  /* the world: vanishing point on the horizon */
+  .world > .layer { transform-origin: 50% 62%; will-change: transform; }
+  .skyline { position: absolute; left: -15%; width: 130%; top: calc(62% - 15vh); height: 15vh; opacity: .5; }
+  .m-pyramids { position: absolute; width: 28vw; left: 33vw; top: calc(62% - 28vw * 300 / 700); }
+  .m-colosseum { position: absolute; width: 22vw; right: 17vw; top: calc(62% - 22vw * 230 / 560 + 1px); }
+  .m-liberty { position: absolute; height: 40vh; right: 6vw; top: calc(62% - 40vh); }
+  .l-mid svg { -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 72%, transparent 100%); filter: saturate(.85); }
+  .l-path svg { position: absolute; left: 0; width: 100%; top: 62%; height: 38%; }
+  .l-mid { opacity: 0; }
+
+  /* Maria: the clean centre of the cover (x150–480, y150–745 of 612×807), dissolved into the sky */
+  .l-plate { display: grid; place-items: end center; }
+  .plate { position: relative; height: min(96svh, 900px); aspect-ratio: 330 / 595; margin-left: 26vw;
+    background: url("/images/edicao-01-capa.webp") no-repeat; background-size: 185.45% auto; background-position: 53.19% 70.7%;
+    -webkit-mask-image: radial-gradient(50% 54% at 50% 46%, #000 58%, rgba(0, 0, 0, .55) 78%, transparent 100%);
+    mask-image: radial-gradient(50% 54% at 50% 46%, #000 58%, rgba(0, 0, 0, .55) 78%, transparent 100%);
+    will-change: transform, opacity, filter; }
+
+  /* globe */
+  .l-globe { display: grid; place-items: center; }
+  .globe-wrap { position: relative; width: min(60vh, 78vw); aspect-ratio: 1; margin-left: 20vw; will-change: transform; }
+  .globe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 50px rgba(255, 241, 196, .35)); }
+  .globe-spin { animation: spin 40s linear infinite; transform-origin: 200px 200px; }
+  @keyframes spin { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
+  .routes path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .flag-arc { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .flag-arc .flag { position: absolute; width: calc(min(60vh, 78vw) * .085); aspect-ratio: 3 / 2; margin: calc(min(60vh, 78vw) * -.028) 0 0 calc(min(60vh, 78vw) * -.0425);
+    transform: rotate(var(--a)) translateY(calc(min(60vh, 78vw) * -.64)); opacity: 0; box-shadow: 0 4px 10px rgba(6, 22, 70, .3); }
+  .flag-arc .flag i { animation: flutter 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -.23s); }
+  @keyframes flutter { 50% { transform: skewY(-4deg) scaleX(.95); } }
+
+  /* foreground flare (out of focus, it is close to the lens) */
+  .near-flag { position: absolute; width: 64vw; aspect-ratio: 1; left: 110vw; top: -8vh; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(255, 248, 228, .95), rgba(255, 214, 120, .45) 40%, rgba(255, 201, 77, 0) 72%); filter: blur(6px); }
+
+  /* flags: flat, simplified (emblems omitted) */
+  .flag { display: block; overflow: hidden; border-radius: 2px; }
+  .flag i { display: block; width: 100%; height: 100%; }
+  .flag-br { position: relative; background: #009C3B; }
+  .flag-br::before { content: ""; position: absolute; inset: 12% 8%; background: #FEDD00; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .flag-br i { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #1F3FA8 0 20%, transparent 21%); }
+  .flag-us i { background: linear-gradient(#3C3B6E, #3C3B6E) 0 0 / 42% 54% no-repeat, repeating-linear-gradient(#B22234 0 7.69%, #fff 7.69% 15.38%); }
+  .flag-pt i { background: radial-gradient(circle at 40% 50%, #FFE000 0 14%, transparent 15%), linear-gradient(90deg, #006600 0 40%, #FF0000 40%); }
+  .flag-it i { background: linear-gradient(90deg, #009246 0 33.3%, #fff 33.3% 66.6%, #CE2B37 66.6%); }
+  .flag-fr i { background: linear-gradient(90deg, #0055A4 0 33.3%, #fff 33.3% 66.6%, #EF4135 66.6%); }
+  .flag-jp i { background: radial-gradient(circle, #BC002D 0 30%, #fff 31%); }
+  .flag-es i { background: linear-gradient(#AA151B 0 25%, #F1BF00 25% 75%, #AA151B 75%); }
+  .flag-de i { background: linear-gradient(#000 0 33.3%, #DD0000 33.3% 66.6%, #FFCE00 66.6%); }
+  .flag-mx i { background: linear-gradient(90deg, #006847 0 33.3%, #fff 33.3% 66.6%, #CE1126 66.6%); }
+  .flag-ar i { background: radial-gradient(circle, #F6B40E 0 10%, transparent 11%), linear-gradient(#74ACDF 0 33.3%, #fff 33.3% 66.6%, #74ACDF 66.6%); }
+  .flag-ca i { background: linear-gradient(90deg, #D52B1E 0 25%, #fff 25% 75%, #D52B1E 75%); }
+  .flag-ng i { background: linear-gradient(90deg, #008751 0 33.3%, #fff 33.3% 66.6%, #008751 66.6%); }
+
+  /* destination */
+  .dest { display: grid; place-items: center; clip-path: circle(0% at 60% 50%); background: radial-gradient(circle at 60% 48%, #FFF8E6 0%, #FFE3A0 22%, #7CC1FF 62%, #2458DD 100%); }
+  .dest-light { position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 62% 46%, rgba(255, 255, 255, .16) 0deg 4deg, rgba(255, 255, 255, 0) 4deg 14deg); -webkit-mask-image: radial-gradient(circle at 62% 46%, #000, transparent 60%); mask-image: radial-gradient(circle at 62% 46%, #000, transparent 60%); animation: rays 12s ease-in-out infinite alternate; }
+  .dest-cover-wrap { position: relative; margin-left: 30vw; display: grid; justify-items: center; }
+  .dest-cover { display: block; height: min(64vh, 760px); width: auto; box-shadow: 0 50px 90px -30px rgba(10, 30, 90, .55); }
+
+  /* copy: the text belongs to the left third, under its own shade */
+  .copy { position: absolute; left: max(var(--gutter), env(safe-area-inset-left, 0px)); top: 0; bottom: 0; width: min(38vw, 560px); display: grid; align-items: center; z-index: 2; pointer-events: none; }
+  .scene-copy { display: grid; gap: 20px; pointer-events: auto; }
+  .kicker { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #FFE3A0; }
+  .kicker-rule { width: 44px; height: 1px; background: var(--sunlight); }
+  .scene-title { margin: 0; font-size: clamp(30px, 3.7vw, 60px); font-weight: 500; letter-spacing: .05em; line-height: 1.08; text-shadow: 0 2px 30px rgba(6, 22, 70, .35); }
+  .scene-title .ln { display: block; overflow: hidden; padding-bottom: .08em; }
+  .scene-title .ln > span { display: block; }
+  .scene-text { margin: 0; max-width: 40ch; font-size: clamp(15px, 1.15vw, 18px); line-height: 1.65; color: #EAF2FF; }
+  .enter { justify-self: start; margin-top: 4px; }
+
+  /* controls */
+  .controls { position: absolute; left: max(var(--gutter), env(safe-area-inset-left, 0px)); right: max(var(--gutter), env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); display: flex; align-items: end; justify-content: space-between; gap: 24px; z-index: 3; }
+  .progress { list-style: none; margin: 0; padding: 0; display: flex; gap: 18px; }
+  .progress button { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 8px; align-items: center; background: none; border: 0; padding: 8px 0; color: #fff; cursor: pointer; text-align: left; }
+  .progress .pn { font-family: var(--font-monument); font-size: 13px; color: #FFE3A0; opacity: .6; transition: opacity var(--t-std); }
+  .progress .bar { display: block; width: clamp(48px, 6vw, 92px); height: 1px; background: rgba(255, 255, 255, .28); overflow: hidden; }
+  .progress .bar i { display: block; height: 100%; background: var(--sunlight); transform: scaleX(0); transform-origin: left; }
+  .progress .pl { grid-column: 1 / -1; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; opacity: .5; transition: opacity var(--t-std); }
+  .progress [aria-current] .pl, .progress [aria-current] .pn { opacity: 1; }
+  .progress .done .bar i { transform: scaleX(1); }
+  .progress button:hover .pl { opacity: .9; }
+  .nav-btns { display: flex; gap: 12px; align-items: center; }
+  .round { width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .06); color: #fff; font-size: 18px; cursor: pointer; transition: background-color var(--t-std), opacity var(--t-std), transform var(--t-quick); }
+  .round:hover:not(:disabled) { background: rgba(255, 255, 255, .18); }
+  .round:active:not(:disabled) { transform: scale(.94); }
+  .round:disabled { display: none; }
+  .next-btn { position: relative; display: inline-flex; align-items: center; gap: 16px; min-height: 54px; padding: 0 12px 0 26px; border-radius: 999px; border: 0; cursor: pointer; background: var(--color-sun); color: var(--color-ink); font: 600 15px/1 var(--font-sans); overflow: hidden; box-shadow: 0 14px 34px -14px rgba(201, 138, 16, .8); transition: transform var(--t-quick) var(--ease-out); }
+  .next-btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%); transform: translateX(-120%); transition: transform 900ms var(--ease-out); }
+  .next-btn:hover::before { transform: translateX(120%); }
+  .next-btn:active { transform: scale(.96); }
+  .next-arr { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--color-ink); color: #FFE3A0; transition: transform var(--t-std) var(--ease-out); }
+  .next-btn:hover .next-arr { transform: translateX(4px); }
+  .next-label { position: relative; }
+  .skip-intro { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 22px); right: max(var(--gutter), env(safe-area-inset-right, 0px)); z-index: 3; background: none; border: 0; color: #fff; cursor: pointer; opacity: .78; padding: 10px 0; font: 600 12px/1 var(--font-sans); letter-spacing: .16em; text-transform: uppercase; }
+  .skip-intro:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+  .loader { position: absolute; left: 0; right: 0; top: 62%; height: 1px; z-index: 4; pointer-events: none; }
+  .loader span { display: block; height: 100%; background: var(--sunlight); transform: scaleX(0); transform-origin: center; }
+
+  @media (max-width: 820px) {
+    .scrim { background: linear-gradient(0deg, rgba(8, 30, 96, .85) 0%, rgba(8, 30, 96, .5) 34%, rgba(8, 30, 96, 0) 58%); }
+    .copy { left: 20px; right: 20px; width: auto; align-items: end; padding-bottom: 136px; }
+    .scene-copy { gap: 14px; }
+    .scene-title { font-size: clamp(26px, 7.6vw, 38px); }
+    .scene-text { font-size: 15px; }
+    .plate { height: 70svh; margin-left: 0; margin-bottom: 26svh; }
+    .m-pyramids { width: 62vw; top: calc(62% - 62vw * 300 / 700); left: -8vw; }
+    .m-colosseum { width: 50vw; right: -6vw; top: calc(62% - 50vw * 230 / 560 + 1px); }
+    .m-liberty { height: 30vh; top: calc(62% - 30vh); }
+    .globe-wrap { width: 82vw; margin: 0 0 30vh; }
+    .flag-arc .flag { width: 7vw; }
+    .dest-cover-wrap { margin: 0 0 46vh; }
+    .dest-cover { height: 34vh; }
+    .controls { gap: 12px; }
+    .progress { gap: 14px; }
+    .progress .pl, .progress .bar { display: none; }
+    .round { width: 48px; height: 48px; }
+    .nav-btns { gap: 10px; }
+    .next-btn { min-height: 48px; gap: 12px; padding: 0 7px 0 18px; font-size: 14px; white-space: nowrap; }
+  }
+  @media (max-width: 380px) {
+    .controls { gap: 8px; }
+    .progress { gap: 8px; }
+    .next-btn { gap: 8px; padding-left: 14px; font-size: 13px; }
+  }
+</style>

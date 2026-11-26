@@ -1,0 +1,11 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import MediaLibrary from "../../components/admin/MediaLibrary";
+import { gate } from "../../lib/server/gate";
+const staff = await gate(Astro);
+if (staff instanceof Response) return staff;
+---
+<AdminLayout title="Media" section="media" staff={staff}>
+  <p class="muted" style="margin-top:-12px">These are the images in the site's Wix Media Manager. Upload here, or straight from any image field.</p>
+  <MediaLibrary client:only="react" />
+</AdminLayout>

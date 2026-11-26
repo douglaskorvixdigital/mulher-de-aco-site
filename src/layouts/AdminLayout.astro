@@ -1,0 +1,123 @@
+---
+// The admin shell. The role check happens here, on the server, before anything renders; every
+// action the page can take is checked again by its /api/admin endpoint.
+// Pages call gate() (src/lib/server/gate.ts) first and pass the staff record in.
+import { can, type Staff } from "../lib/server/staff";
+import "../styles/global.css";
+
+interface Props { title: string; section?: string; staff: Staff }
+const { title, section, staff } = Astro.props;
+
+const NAV = [
+  { group: "Overview", items: [{ href: "/admin/dashboard", label: "Dashboard", id: "dashboard" }] },
+  { group: "Editorial", items: [
+    { href: "/admin/stories", label: "Stories", id: "stories" },
+    { href: "/admin/women", label: "Women of Steel", id: "women" },
+    { href: "/admin/editions", label: "Magazine", id: "editions" },
+    { href: "/admin/events", label: "Events", id: "events" },
+    { href: "/admin/partners", label: "Partners", id: "partners" },
+  ] },
+  { group: "Site", items: [
+    { href: "/admin/home", label: "Home page", id: "home" },
+    { href: "/admin/pages", label: "Pages", id: "pages" },
+    { href: "/admin/media", label: "Media", id: "media" },
+  ] },
+  { group: "People", items: [
+    { href: "/admin/submissions", label: "Submissions", id: "submissions" },
+    { href: "/admin/newsletter", label: "Newsletter", id: "newsletter" },
+  ] },
+  { group: "Commerce", items: [{ href: "/admin/shop", label: "Shop", id: "shop" }] },
+  ...(can(staff, "settings") ? [{ group: "Administration", items: [{ href: "/admin/settings", label: "Settings", id: "settings" }, { href: "/admin/staff", label: "Staff & roles", id: "staff" }] }] : []),
+];
+---
+<!doctype html>
+<html lang="en" class="admin">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title} · Admin · A Mulher de Aço</title>
+  </head>
+  <body class="adm" data-role={staff.role}>
+    <a href="#adm-main" class="adm-skip">Skip to content</a>
+    <aside class="adm-side" aria-label="Admin navigation">
+      <a href="/admin/dashboard" class="adm-brand"><span class="adm-word">A Mulher <em>de Aço</em></span><span class="adm-tag">Admin</span></a>
+      <button type="button" class="adm-menu" aria-expanded="false" aria-controls="adm-nav">Menu</button>
+      <nav id="adm-nav" class="adm-nav">
+        {NAV.map((g) => (
+          <div class="adm-group">
+            <p class="adm-g">{g.group}</p>
+            {g.items.map((i) => <a href={i.href} aria-current={section === i.id ? "page" : undefined}>{i.label}</a>)}
+          </div>
+        ))}
+      </nav>
+      <div class="adm-me">
+        <p><strong>{staff.name}</strong><span class="adm-role">{staff.role === "admin" ? "Administrator" : "Editor"}</span></p>
+        <p class="adm-links"><a href="/" target="_blank" rel="noopener">View site ↗</a> · <button type="button" data-logout>Sign out</button></p>
+      </div>
+    </aside>
+    <main id="adm-main" class="adm-main">
+      <header class="adm-head"><h1>{title}</h1><slot name="actions" /></header>
+      <slot />
+    </main>
+    <style is:global>
+      body.adm { background: #F5F7FC; color: var(--color-ink); display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100svh; font-size: 15px; }
+      .adm-skip { position: absolute; left: -9999px; }
+      .adm-skip:focus { left: 12px; top: 12px; z-index: 99; background: var(--color-sun); padding: 8px 12px; }
+      .adm-side { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; gap: 16px; padding: 22px 16px; background: #0E2E8F; color: #DCE8FF; overflow-y: auto; }
+      .adm-brand { display: grid; gap: 2px; text-decoration: none; color: #fff; padding: 0 8px 8px; }
+      .adm-word { font-family: var(--font-display); font-variation-settings: "opsz" 28, "SOFT" 50; font-size: 21px; font-weight: 600; }
+      .adm-word em { font-weight: 400; }
+      .adm-tag { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #FFD98A; }
+      .adm-menu { display: none; }
+      .adm-nav { display: grid; gap: 14px; }
+      .adm-g { margin: 0 8px 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #9FB6E6; }
+      .adm-nav a { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: #E6EEFF; }
+      .adm-nav a:hover { background: rgba(255, 255, 255, .08); }
+      .adm-nav a[aria-current="page"] { background: #fff; color: var(--color-ink); font-weight: 600; }
+      .adm-me { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid rgba(255, 255, 255, .15); font-size: 13px; }
+      .adm-me p { margin: 0 0 6px; display: grid; gap: 2px; }
+      .adm-role { color: #FFD98A; }
+      .adm-links { display: flex !important; flex-wrap: wrap; gap: 6px; }
+      .adm-links a, .adm-links button { color: #DCE8FF; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+      .adm-main { padding: 28px clamp(16px, 3vw, 40px) 80px; min-width: 0; }
+      .adm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+      .adm-head h1 { margin: 0; font-family: var(--font-display); font-variation-settings: "opsz" 48, "SOFT" 50; font-size: clamp(28px, 3vw, 40px); }
+      .card { background: #fff; border: 1px solid var(--color-border); border-radius: 8px; padding: 20px; }
+      .tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; }
+      .tbl th, .tbl td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+      .tbl th { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted-foreground); background: #FAFBFE; }
+      .tbl tr:last-child td { border-bottom: 0; }
+      .tbl a { color: var(--color-royal); font-weight: 600; text-decoration: none; }
+      .tbl a:hover { text-decoration: underline; }
+      .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+      .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+      .b-draft { background: #EEF1F7; color: #4A5B80; }
+      .b-pending { background: #FFF4D6; color: #7A5200; }
+      .b-scheduled { background: #E6F0FF; color: #1748C9; }
+      .b-published { background: #E3F6EA; color: #11602F; }
+      .b-unpublished, .b-archived { background: #F3EEF8; color: #5D4A7A; }
+      .muted { color: var(--color-muted-foreground); }
+      .row-gap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .adm .btn { min-height: 40px; padding: 0 16px; font-size: 14px; }
+      @media (max-width: 900px) {
+        body.adm { grid-template-columns: 1fr; }
+        .adm-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        .adm-menu { display: inline-flex; min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font: inherit; }
+        .adm-nav { display: none; width: 100%; }
+        .adm-nav.open { display: grid; }
+        .adm-me { width: 100%; }
+        .tbl { display: block; overflow-x: auto; }
+      }
+    </style>
+    <script>
+      const m = document.querySelector<HTMLButtonElement>(".adm-menu");
+      const n = document.getElementById("adm-nav");
+      m?.addEventListener("click", () => { const o = !n!.classList.contains("open"); n!.classList.toggle("open", o); m.setAttribute("aria-expanded", String(o)); });
+      document.querySelector("[data-logout]")?.addEventListener("click", async () => {
+        try { await fetch("/api/auth/logout", { method: "POST" }); } finally { location.href = "/"; }
+      });
+    </script>
+  </body>
+</html>

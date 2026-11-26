@@ -1,29 +1,56 @@
 ---
-// One item of the "WomenOfSteel" CMS collection. Plain title/description SEO (CMS has no owner-editable type).
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { getItemBy } from "../../wix/cms/items";
-import { formatDate } from "../../wix/cms/items-core";
-import { imgAttrs, imgRatio } from "../../wix/media";
-import type { CmsItem } from "../../wix/cms/types";
-let item: CmsItem | null = null;
-try {
-  item = await getItemBy("WomenOfSteel", "slug", Astro.params.slug!);
-} catch {
-  // Guarded: an unhandled SSR throw truncates the response mid-stream.
-}
-if (!item) return new Response(null, { status: 404 });
-const title = String(item.name ?? "");
-const image = imgAttrs(item.photo as string, "(min-width: 1024px) 60vw, 100vw", imgRatio(item.photo as string) ?? 1.5);
+import { bySlug } from "../../lib/server/content";
+import { getStaff } from "../../lib/server/staff";
+import { paragraphs, lines, esc } from "../../lib/blocks";
+import { imgSrc } from "../../wix/media";
+import { unavailable } from "../../lib/server/unavailable";
+
+const preview = Astro.url.searchParams.has("preview") && !!(await getStaff());
+let w: Record<string, any> | null;
+try { w = await bySlug("WomenOfSteel", Astro.params.slug!, "publishDate", preview); } catch (e) { console.error(e); return unavailable(); }
+if (!w || (!preview && w.status && w.approvedByProfile === false)) return new Response(null, { status: 404, statusText: "Not found" });
+const photo = w.photo ? imgSrc(w.photo, 1000, 1250) : "";
+const achievements = lines(w.achievements);
+const links = lines(w.links).filter((l) => /^https?:\/\//i.test(l));
 ---
-<SiteLayout title={title} description={String(item.summary ?? title)}>
-  <article class="flex max-w-3xl flex-col gap-5">
-    <a href="/women-of-steel" class="text-sm text-muted-foreground">← Todas as Mulheres de Aço</a>
-    {item.country && <p class="eyebrow">{String(item.country)}</p>}
-    <h1 class="font-[family-name:var(--font-display)] text-[clamp(36px,5.4vw,84px)] font-medium leading-none tracking-[-.045em]">{title}</h1>
-    {item.publishDate && <p class="text-muted-foreground">{formatDate(item.publishDate)}</p>}
-    {"src" in image
-      ? <img {...image} loading="eager" alt={title} class="w-full rounded-lg" />
-      : null}
-    {item.story && <div class="max-w-prose" set:html={String(item.story)} />}
+<SiteLayout title={w.seoTitle || w.name} description={w.seoDescription || w.summary || undefined} image={photo || undefined} noindex={preview && w.status !== "published"}>
+  <article>
+    <header class="gutter wrap wp-head">
+      <div class="wp-copy">
+        <a class="label wp-back" href="/women-of-steel">← Women of Steel</a>
+        {w.country && <p class="kicker">{w.country}</p>}
+        <h1 class="display wp-name">{w.name}</h1>
+        {w.summary && <p class="dek">{w.summary}</p>}
+      </div>
+      {photo && <figure class="wp-photo frame"><img src={photo} alt={`Portrait of ${w.name}`} width="1000" height="1250" /></figure>}
+    </header>
+    <div class="gutter wp-body">
+      {w.quote && <blockquote class="wp-quote"><p class="display">“{w.quote}”</p></blockquote>}
+      {w.story && <div class="prose" set:html={paragraphs(w.story)} />}
+      {achievements.length > 0 && (
+        <section class="wp-list"><p class="kicker">Achievements</p><ul>{achievements.map((a) => <li>{a}</li>)}</ul></section>
+      )}
+      {links.length > 0 && (
+        <section class="wp-list"><p class="kicker">Find her</p><ul>{links.map((l) => <li><a class="link" href={l} target="_blank" rel="noopener">{l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></li>)}</ul></section>
+      )}
+    </div>
   </article>
+  <section class="on-mist"><div class="gutter wrap section-tight wp-cta"><h2 class="headline">Know another Woman of Steel?</h2><a class="btn btn-royal" href="/share-your-story?about=someone-else">Nominate her <span class="arr" aria-hidden="true">→</span></a></div></section>
 </SiteLayout>
+
+<style>
+  .wp-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 6vw; align-items: end; padding-top: calc(env(safe-area-inset-top, 0px) + 140px); padding-bottom: 56px; }
+  .wp-copy { display: grid; gap: 16px; }
+  .wp-back { text-decoration: none; color: var(--color-muted-foreground); }
+  .wp-name { margin: 0; font-size: clamp(48px, 7vw, 112px); }
+  .wp-photo { margin: 0; aspect-ratio: 4 / 5; border-radius: 2px; }
+  .wp-body { display: grid; justify-items: center; gap: 48px; padding-bottom: 80px; }
+  .wp-quote { margin: 0; max-width: 24ch; text-align: center; }
+  .wp-quote p { margin: 0; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.1; color: var(--color-royal); }
+  .wp-list { width: 100%; max-width: var(--measure); border-top: 1px solid var(--color-border); padding-top: 20px; }
+  .wp-list ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  .wp-cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+  .wp-cta h2 { margin: 0; font-size: clamp(28px, 3vw, 40px); }
+  @media (max-width: 860px) { .wp-head { grid-template-columns: 1fr; } }
+</style>

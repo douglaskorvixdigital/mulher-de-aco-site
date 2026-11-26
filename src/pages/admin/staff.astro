@@ -1,0 +1,14 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import StaffManager from "../../components/admin/StaffManager";
+import { gate } from "../../lib/server/gate";
+import { query } from "../../lib/server/cms";
+
+const staff = await gate(Astro, "staff");
+if (staff instanceof Response) return staff;
+const { items } = await query("PortalStaff", { limit: 100 });
+const list = items.map((i) => ({ id: i._id, email: i.email ?? "", name: i.name ?? "", role: i.role, active: i.active !== false, self: i._id === staff.staffId }));
+---
+<AdminLayout title="Staff & roles" section="staff" staff={staff}>
+  <StaffManager client:load staff={list} />
+</AdminLayout>

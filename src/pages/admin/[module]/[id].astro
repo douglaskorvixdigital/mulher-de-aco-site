@@ -1,0 +1,37 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import EntryEditor from "../../../components/admin/EntryEditor";
+import { gate } from "../../../lib/server/gate";
+import { get, iso } from "../../../lib/server/cms";
+import { categories } from "../../../lib/server/content";
+import { MODULES } from "../../../lib/modules";
+import { imgSrc } from "../../../wix/media";
+
+const m = MODULES[Astro.params.module ?? ""];
+if (!m) return new Response(null, { status: 404 });
+const staff = await gate(Astro, "edit");
+if (staff instanceof Response) return staff;
+
+const isNew = Astro.params.id === "new";
+const raw = isNew ? null : await get(m.collection, Astro.params.id!);
+if (!isNew && !raw) return new Response(null, { status: 404 });
+
+// serialisable for the island: dates as ISO strings, Wix image ids as loadable URLs
+let item: Record<string, any> | null = null;
+const previews: Record<string, string> = {};
+if (raw) {
+  item = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const f = m.fields.find((x) => x.key === k);
+    if (f?.type === "date" || f?.type === "datetime") item[k] = iso(v);
+    else if (f?.type === "image") { item[k] = v ?? ""; if (v) previews[k] = imgSrc(v as any, 800, 800) || String(v); }
+    else if (k === "_createdDate" || k === "_updatedDate") item[k] = iso(v);
+    else item[k] = v;
+  }
+}
+const cats = (await categories().catch(() => [])).map((c) => ({ value: c.slug, label: c.title }));
+---
+<AdminLayout title={isNew ? `New ${m.singular}` : (raw?.[m.titleField] || `Edit ${m.singular}`)} section={m.id} staff={staff}>
+  <a slot="actions" class="btn btn-quiet" href={`/admin/${m.id}`}>← {m.title}</a>
+  <EntryEditor client:only="react" module={m} item={item} previews={previews} role={staff.role} categories={cats} />
+</AdminLayout>

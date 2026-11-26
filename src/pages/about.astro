@@ -1,69 +1,46 @@
 ---
-// Quem somos e missão — requested by the founder (orientations of 20 Nov 2026, item 2).
-// The mission sentence is hers; every other paragraph is a visible placeholder until she approves it.
+// About us — editable in /admin/pages (SiteContent "about").
 import SiteLayout from "../layouts/SiteLayout.astro";
-import PageHero from "../components/PageHero.astro";
+import { siteContent, liveEditions } from "../lib/server/content";
+import { textToHtml } from "../lib/blocks";
 
-const PILLARS = [
-  { n: "01", t: "Propósito jornalístico", ph: "Propósito jornalístico da revista, aguardando aprovação da direção." },
-  { n: "02", t: "Valores", ph: "Valores da revista, aguardando aprovação da direção." },
-  { n: "03", t: "Compromisso", ph: "O compromisso de dar voz às mulheres de diferentes origens, aguardando aprovação da direção." },
-];
-const EDITORIAS = ["Saúde", "Educação", "Cultura", "Turismo", "Esporte", "Direitos humanos", "Meio ambiente", "Política", "Economia", "Gastronomia"];
+const c = await siteContent("about");
+const home = await siteContent("home");
+const edition = (await liveEditions().catch(() => []))[0];
 ---
-<SiteLayout title="Quem somos" description="A Mulher de Aço: propósito jornalístico, valores e o compromisso de dar voz às mulheres.">
-  <PageHero eyebrow="Quem somos · Missão" title="Uma revista para muitas vozes" intro="Portal oficial da revista A Mulher de Aço / The Woman of Steel: comunicação, jornalismo, cultura e valorização das mulheres, com presença institucional e oportunidades comerciais." />
-
-  <section class="ab-mission" aria-labelledby="ab-m">
-    <span class="numeral ab-mark" aria-hidden="true">“</span>
-    <h2 id="ab-m" class="ab-quote">Nasce da história de uma mulher, mas existe para dar visibilidade às histórias de muitas mulheres.</h2>
-    <p class="label ab-sign">Maria Barile · Fundadora e diretora</p>
-  </section>
-
-  <section class="ab-pillars" aria-label="Propósito, valores e compromisso">
-    {PILLARS.map((p) => (
-      <article class="ab-pillar">
-        <span class="numeral ab-n">{p.n}</span>
-        <h3 class="ab-t">{p.t}</h3>
-        <p class="ab-ph">[Texto provisório] {p.ph}</p>
-      </article>
-    ))}
-  </section>
-
-  <section class="ab-ed" aria-labelledby="ab-e">
-    <h2 id="ab-e" class="ab-h">Editorias</h2>
-    <ul>
-      {EDITORIAS.map((e, i) => <li><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span>{e}</span></li>)}
-    </ul>
-  </section>
-
-  <section class="ab-cta" aria-label="Próximos passos">
-    <a class="btn btn-gold" href="/about-the-founder">Conheça a fundadora <span class="arr" aria-hidden="true">→</span></a>
-    <a class="btn btn-line" href="/share-your-story">Envie sua história</a>
+<SiteLayout title="About us" description={c.intro}>
+  <header class="page-head gutter wrap">
+    <p class="kicker">About us</p>
+    <h1 class="display ab-title">{c.title}</h1>
+    <p class="dek">{c.intro}</p>
+  </header>
+  <div class="gutter wrap ab-grid section-tight">
+    <aside class="ab-side">
+      <span class="maria ab-maria" role="img" aria-label="Maria Barile, founder, on the cover of Edition 01"></span>
+    </aside>
+    <div class="prose ab-body" set:html={textToHtml(c.body)} />
+  </div>
+  {home.missionLine && (
+    <section class="on-blue"><div class="gutter wrap section ab-quote-wrap"><p class="display ab-quote">“{home.missionLine}”</p><p class="kicker">Our purpose</p></div></section>
+  )}
+  <section class="gutter wrap section-tight ab-next" aria-label="Continue">
+    <a href="/mission-vision" class="ab-link"><span class="kicker">01</span><span class="headline">Mission &amp; vision</span><span class="arr" aria-hidden="true">→</span></a>
+    <a href="/about-the-founder" class="ab-link"><span class="kicker">02</span><span class="headline">The founder</span><span class="arr" aria-hidden="true">→</span></a>
+    <a href={edition ? `/magazine/${edition.slug}` : "/magazine"} class="ab-link"><span class="kicker">03</span><span class="headline">The magazine</span><span class="arr" aria-hidden="true">→</span></a>
+    <a href="/contact" class="ab-link"><span class="kicker">04</span><span class="headline">Contact</span><span class="arr" aria-hidden="true">→</span></a>
   </section>
 </SiteLayout>
-
 <style>
-  .ab-mission { position: relative; display: grid; gap: 28px; padding-block: 10vh 14vh; }
-  .ab-mark { position: absolute; left: -.04em; top: 2vh; font-size: clamp(160px, 18vw, 300px); line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(215, 181, 101, .55); pointer-events: none; }
-  .ab-quote { position: relative; margin: 0; padding-left: clamp(40px, 7vw, 120px); font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 4.6vw, 78px); line-height: 1.05; letter-spacing: -.04em; max-width: 22ch; }
-  .ab-sign { padding-left: clamp(40px, 7vw, 120px); color: var(--color-mist); }
-  .ab-pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--color-border); }
-  .ab-pillar { display: grid; gap: 14px; align-content: start; padding: 32px 32px 48px 0; border-right: 1px solid var(--color-border); }
-  .ab-pillar + .ab-pillar { padding-left: 32px; }
-  .ab-pillar:last-child { border-right: 0; }
-  .ab-n { color: var(--color-gold); font-size: 34px; }
-  .ab-t { margin: 0; font-weight: 500; font-size: 26px; letter-spacing: -.02em; }
-  .ab-ph { margin: 0; color: var(--color-mist); border: 1px dashed var(--color-border); padding: 16px; }
-  .ab-ed { padding-block: 14vh 6vh; }
-  .ab-h { margin: 0 0 32px; font-weight: 500; font-size: clamp(32px, 3.4vw, 56px); letter-spacing: -.04em; }
-  .ab-ed ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5vw; border-top: 1px solid var(--color-border); }
-  .ab-ed li { display: grid; grid-template-columns: 56px 1fr; align-items: baseline; padding-block: 18px; border-bottom: 1px solid var(--color-border); font-family: var(--font-display); font-size: clamp(22px, 2.2vw, 34px); letter-spacing: -.02em; }
-  .ab-ed li .numeral { color: var(--color-gold); font-size: 20px; }
-  .ab-cta { display: flex; flex-wrap: wrap; gap: 12px; padding-block: 6vh 0; }
-  @media (max-width: 860px) {
-    .ab-pillars { grid-template-columns: 1fr; }
-    .ab-pillar, .ab-pillar + .ab-pillar { padding: 28px 0; border-right: 0; border-bottom: 1px solid var(--color-border); }
-    .ab-ed ul { grid-template-columns: 1fr; }
-  }
+  .ab-title { max-width: 14ch; }
+  .ab-grid { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 6vw; align-items: center; }
+  .ab-maria { display: block; width: 100%; max-width: 300px; justify-self: center; }
+  .ab-quote-wrap { display: grid; gap: 24px; }
+  .ab-quote { margin: 0; font-size: clamp(34px, 4.8vw, 72px); line-height: 1.05; max-width: 22ch; }
+  .ab-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--color-border); }
+  .ab-link { display: grid; gap: 10px; padding: 26px 20px 26px 0; text-decoration: none; border-bottom: 1px solid var(--color-border); }
+  .ab-link .headline { font-size: 28px; }
+  .ab-link .arr { color: var(--color-royal); transition: transform var(--t-std) var(--ease-out); }
+  .ab-link:hover .headline { color: var(--color-royal); }
+  .ab-link:hover .arr { transform: translateX(6px); }
+  @media (max-width: 900px) { .ab-grid { grid-template-columns: 1fr; } .ab-maria { position: static; max-width: 260px; } .ab-next { grid-template-columns: 1fr 1fr; } }
 </style>

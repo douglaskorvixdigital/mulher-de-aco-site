@@ -1,0 +1,26 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { gate } from "../../lib/server/gate";
+import { can } from "../../lib/server/staff";
+import { query, iso } from "../../lib/server/cms";
+
+const staff = await gate(Astro);
+if (staff instanceof Response) return staff;
+let rows: Record<string, any>[] = [];
+let failed = false;
+try { ({ items: rows } = await query("NewsletterSignups", { limit: 100, sort: [{ fieldName: "_createdDate", order: "DESC" }] })); } catch (e) { console.error(e); failed = true; }
+const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(d)) : ""; };
+---
+<AdminLayout title="Newsletter" section="newsletter" staff={staff}>
+  {can(staff, "settings") && <a slot="actions" class="btn btn-royal" href="/api/admin/newsletter.csv">Export CSV</a>}
+  <div class="card nl-info">
+    <p><strong>How it works:</strong> sign-ups from the site are stored here with the consent each person gave. Sending the letters needs an email tool — export the list as CSV and import it into Wix Email Marketing or another provider. Remove anyone who asks to unsubscribe.</p>
+  </div>
+  {failed ? <p class="notice notice-err">The list couldn't be loaded from Wix.</p> : rows.length === 0 ? <div class="card"><p class="muted">No sign-ups yet.</p></div> : (
+    <table class="tbl">
+      <thead><tr><th>Email</th><th>Name</th><th>Signed up</th><th>From</th><th>Consent</th></tr></thead>
+      <tbody>{rows.map((r) => <tr><td>{r.email}</td><td>{r.name || "—"}</td><td class="muted">{when(r._createdDate)}</td><td class="muted">{r.source}</td><td>{r.consent ? "Yes" : "No"}</td></tr>)}</tbody>
+    </table>
+  )}
+  <style>.nl-info { margin-bottom: 16px; } .nl-info p { margin: 0; }</style>
+</AdminLayout>

@@ -38,3 +38,5 @@ seed-result.json
 
 # cloudflare/wrangler build state
 .wrangler/
+.test-build
+.playwright-mcp/

@@ -7,6 +7,7 @@ import { WIX_APPS } from "@wix/essentials";
 import { SEO } from "@wix/seo/components";
 import { loadSEOTagsServiceConfig } from "@wix/seo/services";
 import { seoTags } from "@wix/seo";
+import { unavailable } from "../../lib/server/unavailable";
 
 export const wixMetadata = {
   appDefId: WIX_APPS.checkoutAndOrders.id,
@@ -23,20 +24,27 @@ const pageUrl =
 
 let product = null;
 let seoTagsServiceConfig = null;
+let failed = false;
 try {
   [product, seoTagsServiceConfig] = await Promise.all([
     fetchProductBySlug(slug),
     loadSEOTagsServiceConfig({ pageUrl, itemType: seoTags.ItemType.STORES_PRODUCT, itemData: { slug } }),
   ]);
-} catch {
-  // Guarded: an unhandled SSR throw truncates the response mid-stream.
+} catch (e) {
+  // Guarded: an unhandled SSR throw truncates the response mid-stream. A failed lookup is not a
+  // missing product — say "temporarily unavailable" (503), not "not found" (404).
+  console.error("product load failed", e);
+  failed = true;
 }
 
+if (failed) return unavailable();
 if (!product) {
   return new Response(null, { status: 404 });
 }
+const plain = String(product.description || product.descriptionHtml?.replace(/<[^>]+>/g, " ") || "").replace(/\s+/g, " ").trim();
+const metaDescription = plain ? (plain.length > 160 ? plain.slice(0, 157).replace(/\s+\S*$/, "") + "…" : plain) : `${product.name} — from the A Mulher de Aço shop.`;
 ---
-<SiteLayout title={product.name}>
+<SiteLayout legacy title={product.name} description={metaDescription}>
   <SEO.Tags seoTagsServiceConfig={seoTagsServiceConfig} slot="seo-tags" />
   <ProductDetailView client:load initial={product} />
 </SiteLayout>

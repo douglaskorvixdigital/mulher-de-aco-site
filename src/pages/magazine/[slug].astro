@@ -1,125 +1,110 @@
 ---
-// One edition — the premium editorial page. The cover is the destination of the Home's "expand"
-// transition (data-tx-target): the picture the visitor clicked settles here. Then the edition's
-// own headlines, the facts, the actions; a white chapter for The Power of M.
+// One edition — a commercial/editorial presentation only. The full edition (flipbook, PDF) is never
+// linked or embedded on the public site: readers buy it in the shop ("Get your copy").
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { getItemBy } from "../../wix/cms/items";
-import { formatDate } from "../../wix/cms/items-core";
-import type { CmsItem } from "../../wix/cms/types";
+import { bySlug } from "../../lib/server/content";
+import { getStaff } from "../../lib/server/staff";
+import { iso } from "../../lib/server/cms";
+import { paragraphs, lines } from "../../lib/blocks";
+import { imgSrc } from "../../wix/media";
+import { unavailable } from "../../lib/server/unavailable";
 
-let item: CmsItem | null = null;
-try {
-  item = await getItemBy("Editions", "slug", Astro.params.slug!);
-} catch {
-  // Guarded: an unhandled SSR throw truncates the response mid-stream.
-}
-if (!item) return new Response(null, { status: 404 });
+const preview = Astro.url.searchParams.has("preview") && !!(await getStaff());
+let item: Record<string, any> | null;
+try { item = await bySlug("Editions", Astro.params.slug!, "publishDate", preview); } catch (e) { console.error(e); return unavailable(); }
+if (!item) return new Response(null, { status: 404, statusText: "Not found" });
 
-const title = String(item.title ?? "");
-const issue = String(item.issueLabel ?? "").replace("Year", "Ano").replace("Edition", "Edição");
-const kind = String(item.edition ?? "").replace("International edition", "Edição internacional");
-const cover = item.cover ? String(item.cover) : "/images/edicao-01-capa.webp";
-const summary = item.summary ? String(item.summary) : "";
-const isPlaceholder = summary.includes("[Placeholder]");
-const credits = item.credits ? String(item.credits).replace("Proofreading:", "Revisão:") : "";
-const LINES = [
+const issue = item.issueLabel || item.title;
+const cover = item.cover ? imgSrc(item.cover, 900, 1186) : item.slug === "year-01-edition-01" ? "/images/edicao-01-capa.webp" : "";
+const summary = /\[placeholder\]/i.test(String(item.summary ?? "")) ? "" : paragraphs(item.summary);
+const date = iso(item.publishDate);
+const month = date ? new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date)) : "";
+const credits = lines(String(item.credits ?? "").replace(/\s·\s/g, "\n"));
+const COVER = item.slug === "year-01-edition-01" ? [
   { t: "Leadership without borders", s: "Turning challenges into global opportunities" },
   { t: "A strong woman, a brighter world", s: "Inspiring people, connecting cultures, building opportunities" },
   { t: "From Brazil to the world", s: "A journey of faith, resilience and purpose" },
   { t: "Education, sports, culture, community", s: "Real stories, real impact, a global vision" },
-];
+] : [];
+const ld = {
+  "@context": "https://schema.org", "@type": "PublicationIssue", name: issue,
+  ...(item.edition ? { issueNumber: item.issueLabel } : {}),
+  ...(date ? { datePublished: date } : {}),
+  ...(item.pages ? { pagination: String(item.pages) } : {}),
+  isPartOf: { "@type": "Periodical", name: "A Mulher de Aço — The Woman of Steel" },
+};
 ---
-<SiteLayout title={issue || title} description={`${title}. ${issue}. ${item.slogan ?? ""}`} bleed>
+<SiteLayout title={item.seoTitle || issue} description={item.seoDescription || [item.title, issue, item.slogan].filter(Boolean).join(". ")} image={cover || undefined} bleed>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
   <section class="ed on-blue gutter" aria-labelledby="ed-h">
-    <div class="ed-top">
-      <a href="/magazine" class="label link-draw">← Todas as edições</a>
-      {item.publishDate && <p class="label ed-date">{formatDate(item.publishDate, "pt-BR", { month: "long", year: "numeric" })}</p>}
-    </div>
-    <div class="ed-grid">
-      <div class="ed-cover-wrap">
-        <div class="ed-cover frame" data-tx-target>
-          <img src={cover} alt={`Capa de ${title}, ${issue}`} width="612" height="807" fetchpriority="high" />
+    <div class="wrap">
+      <a href="/magazine" class="label ed-back">← All editions</a>
+      <div class="ed-grid">
+        <div class="ed-cover">
+          {cover ? <img src={cover} alt={`Cover of ${issue}`} width="612" height="807" fetchpriority="high" /> : <span class="plate-type"><span>{issue}</span></span>}
         </div>
-        <span class="ed-outline" aria-hidden="true"></span>
-      </div>
-      <div class="ed-copy">
-        {kind && <p class="eyebrow ed-fade" style="--d:.1s">{kind}</p>}
-        <h1 id="ed-h" class="ed-title"><span class="ed-mask"><span>{title}</span></span></h1>
-        {issue && <p class="numeral ed-issue ed-fade" style="--d:.45s">{issue}</p>}
-        {item.slogan && <p class="ed-slogan ed-fade" style="--d:.55s">{String(item.slogan)}</p>}
-        <dl class="ed-facts ed-fade" style="--d:.65s">
-          {item.pages && <div><dt class="label">Páginas</dt><dd class="numeral">{String(item.pages)}</dd></div>}
-          {item.priceUsd && <div><dt class="label">Preço</dt><dd class="numeral">US$ {String(item.priceUsd)}</dd></div>}
-          <div><dt class="label">Idiomas</dt><dd class="numeral">EN · PT</dd></div>
-        </dl>
-        <div class="ed-actions ed-fade" style="--d:.75s">
-          {item.flipbookUrl && <a href={String(item.flipbookUrl)} target="_blank" rel="noopener" class="btn btn-gold">Folhear a edição <span class="arr" aria-hidden="true">↗</span><span class="sr-only"> (abre em nova aba)</span></a>}
-          <a href="/shop" class="btn btn-line">Comprar na loja</a>
+        <div class="ed-copy">
+          <p class="kicker">{[item.edition, month].filter(Boolean).join(" · ")}</p>
+          <h1 id="ed-h" class="display ed-title">{issue}</h1>
+          <p class="ed-name serif">{item.title}</p>
+          {item.slogan && <p class="ed-slogan serif"><em>{item.slogan}</em></p>}
+          <dl class="ed-facts">
+            {item.pages && <div><dt class="label">Pages</dt><dd>{item.pages}</dd></div>}
+            {item.priceUsd && <div><dt class="label">Price</dt><dd>US$ {item.priceUsd}</dd></div>}
+          </dl>
+          <div class="ed-actions">
+            <a href={item.productSlug ? `/products/${item.productSlug}` : "/shop"} class="btn btn-gold">Get your copy <span class="arr" aria-hidden="true">→</span></a>
+            <a href="/partnerships#inquiry" class="btn btn-line">Advertise in the next edition</a>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="pm gutter" aria-labelledby="pm-h">
-    <div class="pm-head">
-      <p class="eyebrow">The Power of M · Nesta edição</p>
-      <h2 id="pm-h" class="pm-title">As histórias da capa</h2>
-    </div>
-    <ol class="pm-list">
-      {LINES.map((l, i) => (
-        <li>
-          <span class="numeral pm-n">{String(i + 1).padStart(2, "0")}</span>
-          <span class="pm-t">{l.t}</span>
-          <span class="pm-s">{l.s}</span>
-        </li>
-      ))}
-    </ol>
-    <div class={`pm-summary ${isPlaceholder ? "ph" : ""}`} set:html={summary.replace("[Placeholder] Edition summary pending approval by the editorial team.", "[Texto provisório] Resumo da edição aguardando aprovação da redação.")} />
-    {credits && <p class="label pm-credits">{credits}</p>}
-  </section>
+  {(COVER.length > 0 || summary) && (
+    <section class="gutter wrap section ed-inside" aria-labelledby="in-h">
+      <p class="kicker">In this edition</p>
+      <h2 id="in-h" class="headline ed-h2">{COVER.length ? "The stories on the cover" : "About this edition"}</h2>
+      {COVER.length > 0 && (
+        <ol class="ed-lines">
+          {COVER.map((l, i) => <li data-reveal style={`--d:${i * 70}ms`}><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span><span class="ed-l-t headline">{l.t}</span><span class="ed-l-s">{l.s}</span></span></li>)}
+        </ol>
+      )}
+      {summary && <div class="prose ed-summary" set:html={summary} />}
+    </section>
+  )}
+
+  {credits.length > 0 && (
+    <section class="gutter wrap ed-credits" aria-label="Credits">
+      <p class="kicker">Credits</p>
+      <ul>{credits.map((c) => <li>{c}</li>)}</ul>
+    </section>
+  )}
+  <div class="section-tight"></div>
 </SiteLayout>
 
 <style>
-  .ed { min-height: 100svh; padding-top: calc(env(safe-area-inset-top, 0px) + 110px); padding-bottom: 12vh; display: grid; gap: 5vh; align-content: start; }
-  .ed-top { display: flex; justify-content: space-between; gap: 16px; }
-  .ed-top a { color: var(--color-gold-on-blue); }
-  .ed-date { color: #DCE8FF; }
-  .ed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 7vw; align-items: center; }
-  .ed-cover-wrap { position: relative; justify-self: center; width: min(100%, calc(min(80svh, 807px) * 612 / 807)); aspect-ratio: 612 / 807; }
-  .ed-cover { position: absolute; inset: 0; z-index: 1; box-shadow: 0 50px 140px -40px #000; animation: ed-open 1.4s var(--ease-cine) both .2s; }
-  .ed-outline { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 201, 77, .45) 0%, rgba(255, 201, 77, 0) 62%); animation: ed-fade 1.2s var(--ease-out) both .9s; pointer-events: none; }
-  .ed-copy { display: grid; gap: 20px; }
-  .ed-title { margin: 0; font-family: var(--font-monument); font-weight: 500; letter-spacing: .01em; font-size: clamp(40px, 5vw, 84px); line-height: 1; letter-spacing: -.045em; }
-  .ed-mask { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
-  .ed-mask > span { display: block; animation: ed-rise 1.2s var(--ease-out) both .25s; }
-  .ed-issue { margin: 0; font-size: clamp(26px, 2.4vw, 38px); color: var(--color-gold-light); }
-  .ed-slogan { margin: 0; color: #DCE8FF; font-size: 18px; letter-spacing: .04em; }
-  .ed-facts { display: flex; flex-wrap: wrap; gap: 40px; margin: 8px 0; padding: 20px 0; border-block: 1px solid var(--color-border); }
+  .ed { padding-top: calc(env(safe-area-inset-top, 0px) + 120px); padding-bottom: clamp(64px, 10vw, 120px); }
+  .ed-back { color: #DCE8FF; text-decoration: none; }
+  .ed-back:hover { color: #fff; }
+  .ed-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 6vw; align-items: center; margin-top: 40px; }
+  .ed-cover { position: relative; aspect-ratio: 612 / 807; max-width: 500px; width: 100%; justify-self: center; }
+  .ed-cover img { width: 100%; height: 100%; object-fit: cover; box-shadow: 0 50px 100px -30px rgba(0, 10, 50, .7); }
+  .ed-copy { display: grid; gap: 18px; }
+  .ed-title { margin: 0; font-size: clamp(48px, 6.4vw, 104px); }
+  .ed-name { margin: 0; font-size: 22px; color: #DCE8FF; }
+  .ed-slogan { margin: 0; font-size: 26px; color: #FFD98A; }
+  .ed-facts { display: flex; gap: 40px; margin: 6px 0 0; }
   .ed-facts dt { color: #DCE8FF; }
-  .ed-facts dd { margin: 6px 0 0; font-size: 28px; font-family: var(--font-display); font-weight: 600; }
-  .ed-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  .ed-fade { animation: ed-fade 1s var(--ease-out) both var(--d, .3s); }
-  :global(html.tx-cover) .ed-fade, :global(html.tx-cover) .ed-mask > span { animation-delay: 1s; }
-  :global(html.tx-cover) .ed-cover { animation: none; }
-  @keyframes ed-open { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-  @keyframes ed-rise { from { transform: translateY(108%); } to { transform: none; } }
-  @keyframes ed-fade { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-
-  .pm { padding-block: 16vh; display: grid; gap: 48px; }
-  .pm-head { display: grid; gap: 16px; }
-  .pm-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(36px, 4.6vw, 76px); letter-spacing: -.04em; line-height: 1; }
-  .pm-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
-  .pm-list li { display: grid; grid-template-columns: 72px minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: baseline; padding: 28px 0; border-bottom: 1px solid var(--color-border); }
-  .pm-n { font-size: 26px; color: var(--color-gold-ink); }
-  .pm-t { font-family: var(--font-display); font-weight: 600; font-size: clamp(24px, 2.4vw, 40px); letter-spacing: -.03em; line-height: 1.1; }
-  .pm-s { color: var(--color-muted-foreground); }
-  .pm-summary { max-width: 62ch; font-size: 20px; }
-  .pm-summary.ph { font-size: 16px; color: var(--color-muted-foreground); border: 1px dashed var(--color-border); padding: 16px; }
-  .pm-credits { color: var(--color-muted-foreground); }
-  @media (max-width: 900px) {
-    .ed-grid { grid-template-columns: 1fr; }
-    .ed-cover-wrap { width: min(80vw, 440px); }
-    .pm-list li { grid-template-columns: 48px 1fr; }
-    .pm-s { grid-column: 2; }
-  }
+  .ed-facts dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 34px; }
+  .ed-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .ed-h2 { font-size: clamp(32px, 3.6vw, 52px); margin: 10px 0 36px; }
+  .ed-lines { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; border-top: 1px solid var(--color-border); }
+  .ed-lines li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 24px 0; border-bottom: 1px solid var(--color-border); }
+  .ed-lines .numeral { font-size: 24px; color: var(--color-gold-ink); }
+  .ed-l-t { display: block; font-size: 26px; }
+  .ed-l-s { display: block; margin-top: 6px; color: var(--color-muted-foreground); }
+  .ed-summary { margin-top: 40px; }
+  .ed-credits ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 32px; color: var(--color-muted-foreground); }
+  @media (max-width: 900px) { .ed-grid, .ed-lines { grid-template-columns: 1fr; } .ed-cover { max-width: 360px; } }
 </style>

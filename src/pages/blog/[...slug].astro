@@ -19,6 +19,7 @@ import { WIX_APPS } from "@wix/essentials";
 import { SEO } from "@wix/seo/components";
 import { loadSEOTagsServiceConfig } from "@wix/seo/services";
 import { seoTags } from "@wix/seo";
+import { isLive } from "../../lib/live";
 
 export const wixMetadata = {
   appDefId: WIX_APPS.blogs.id,
@@ -65,7 +66,8 @@ try {
   // Guarded: an unhandled SSR throw truncates the response mid-stream.
 }
 
-if (!post) {
+// Seed placeholders ("[Placeholder] …") are never public — the same rule as every other section.
+if (!post || !isLive({ title: post.title })) {
   return new Response(null, { status: 404 });
 }
 
@@ -76,7 +78,7 @@ const postCategories = inIdOrder(post.categoryIds, allCategories);
 const head = seoTagsServiceConfig ? {} : { title: post.seoTitle, description: post.seoDescription };
 ---
 
-<SiteLayout {...head}>
+<SiteLayout legacy {...head}>
   <SEO.Tags seoTagsServiceConfig={seoTagsServiceConfig} slot="seo-tags" />
 
   <article class="mx-auto max-w-3xl">

@@ -1,0 +1,19 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { siteContent } from "../lib/server/content";
+import { textToHtml } from "../lib/blocks";
+interface Props { k: "privacy" | "terms" | "cookies" }
+const c = await siteContent(Astro.props.k);
+const s = await siteContent("settings");
+---
+<SiteLayout title={c.title}>
+  <header class="page-head gutter wrap"><p class="kicker">Legal</p><h1 class="display">{c.title}</h1>{c.updated && <p class="meta">Last updated {c.updated}</p>}</header>
+  <div class="gutter lg-body">
+    <div class="prose" set:html={textToHtml(c.body)} />
+    <p class="meta lg-contact">Questions: <a class="link" href={`mailto:${s.editorialEmail}`}>{s.editorialEmail}</a></p>
+  </div>
+</SiteLayout>
+<style>
+  .lg-body { display: grid; justify-items: center; padding-block: 56px 96px; }
+  .lg-contact { width: 100%; max-width: var(--measure); margin-top: 40px; }
+</style>

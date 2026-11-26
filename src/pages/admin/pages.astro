@@ -1,0 +1,40 @@
+---
+// Institutional and legal pages. Legal pages are administrators-only.
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import ContentEditor from "../../components/admin/ContentEditor";
+import { gate } from "../../lib/server/gate";
+import { can } from "../../lib/server/staff";
+import { loadForEdit } from "../../lib/server/content-admin";
+import type { ContentKey } from "../../lib/server/content";
+
+const staff = await gate(Astro, "edit");
+if (staff instanceof Response) return staff;
+const PAGES: { key: ContentKey; label: string; href: string; adminOnly?: boolean; fields: any[] }[] = [
+  { key: "about", label: "About us", href: "/about", fields: [
+    { key: "title", label: "Title", kind: "text" }, { key: "intro", label: "Introduction", kind: "textarea" },
+    { key: "body", label: "Text", kind: "long", help: "One paragraph per line. Start a line with “## ” for a heading." } ] },
+  { key: "mission", label: "Mission & vision", href: "/mission-vision", fields: [
+    { key: "title", label: "Title", kind: "text" }, { key: "mission", label: "Mission", kind: "textarea" },
+    { key: "vision", label: "Vision", kind: "textarea", help: "Leave empty until approved — the section is hidden while empty." },
+    { key: "values", label: "Values", kind: "lines", help: "One value per line. Hidden while empty." },
+    { key: "commitments", label: "Commitment", kind: "textarea" } ] },
+  { key: "founder", label: "Founder", href: "/about-the-founder", fields: [
+    { key: "title", label: "Name", kind: "text" }, { key: "role", label: "Role", kind: "text" }, { key: "intro", label: "Introduction", kind: "textarea" },
+    { key: "body", label: "Biography and founder's message", kind: "long", help: "Only text Maria has written or approved. One paragraph per line." },
+    { key: "portrait", label: "Portrait", kind: "image", help: "Only an authorised photograph." },
+    { key: "storySeries", label: "Her story series (name)", kind: "text", help: "Published stories of this series are listed on the page." } ] },
+  { key: "privacy", label: "Privacy", href: "/privacy", adminOnly: true, fields: [{ key: "title", label: "Title", kind: "text" }, { key: "updated", label: "Last updated (e.g. 24 November 2026)", kind: "text" }, { key: "body", label: "Text", kind: "long" }] },
+  { key: "terms", label: "Terms", href: "/terms", adminOnly: true, fields: [{ key: "title", label: "Title", kind: "text" }, { key: "updated", label: "Last updated", kind: "text" }, { key: "body", label: "Text", kind: "long" }] },
+  { key: "cookies", label: "Cookies", href: "/cookies", adminOnly: true, fields: [{ key: "title", label: "Title", kind: "text" }, { key: "updated", label: "Last updated", kind: "text" }, { key: "body", label: "Text", kind: "long" }] },
+];
+const visible = PAGES.filter((p) => !p.adminOnly || can(staff, "settings"));
+const current = visible.find((p) => p.key === Astro.url.searchParams.get("page")) ?? visible[0];
+const { draft, hasUnpublished } = await loadForEdit(current.key);
+---
+<AdminLayout title="Pages" section="pages" staff={staff}>
+  <nav class="row-gap" aria-label="Choose a page" style="margin-bottom:16px">
+    {visible.map((p) => <a class="pill" href={`/admin/pages?page=${p.key}`} aria-current={p.key === current.key ? "true" : undefined}>{p.label}</a>)}
+  </nav>
+  <p class="muted">Live page: <a class="link" href={current.href} target="_blank" rel="noopener">{current.href}</a>{(current.key === "privacy" || current.key === "terms" || current.key === "cookies") && " · Review legal text with counsel before launch."}</p>
+  <ContentEditor client:only="react" contentKey={current.key} title={current.label} fields={current.fields} draft={draft} hasUnpublished={hasUnpublished} canPublish={can(staff, "publish")} />
+</AdminLayout>

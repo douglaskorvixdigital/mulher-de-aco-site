@@ -1,0 +1,206 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import StoryCard from "../../components/StoryCard.astro";
+import NewsletterForm from "../../components/NewsletterForm.astro";
+import { storyBySlug, liveStories, categories, isLive } from "../../lib/server/content";
+import { getStaff } from "../../lib/server/staff";
+import { query, iso } from "../../lib/server/cms";
+import { renderBlocks, readingMinutes, lines, inline, esc } from "../../lib/blocks";
+import { KINDS, STATUS_LABEL } from "../../lib/modules";
+import { imgSrc } from "../../wix/media";
+import { unavailable } from "../../lib/server/unavailable";
+
+const { slug = "" } = Astro.params;
+const wantsPreview = Astro.url.searchParams.has("preview");
+const staff = wantsPreview ? await getStaff() : null;
+const preview = !!staff;
+let story: Record<string, any> | null;
+try { story = await storyBySlug(slug, preview); } catch (e) { console.error("story load failed", e); return unavailable(); }
+if (!story) {
+  if (wantsPreview && !staff) return Astro.redirect(`/admin/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+  return new Response(null, { status: 404, statusText: "Not found" });
+}
+const live = isLive(story);
+const original = Astro.url.searchParams.get("lang") === "original" && story.originalBody?.blocks?.length;
+const langCode = original ? (story.originalLanguage || "pt-BR") : (story.language || "en");
+const title = original && story.originalTitle ? story.originalTitle : story.title;
+const body = original ? story.originalBody : story.body;
+const cats = await categories().catch(() => []);
+const category = cats.find((c) => c.slug === story.category);
+const kind = KINDS.find((k) => k.value === story.kind)?.label;
+const date = iso(story.publishAt);
+const dateLabel = date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(date)) : "";
+const minutes = story.readingMinutes || readingMinutes(body);
+const cover = story.cover ? imgSrc(story.cover, 1800, 1100) : "";
+const sources = lines(story.sources);
+
+// the series, in order (staff previewing see every part; readers only live ones)
+let series: Record<string, any>[] = [];
+if (story.series) {
+  const { items } = await query("Stories", { filter: { series: story.series }, sort: [{ fieldName: "seriesPart", order: "ASC" }], limit: 50 });
+  series = items.filter((s) => preview || isLive(s));
+}
+const related = (await liveStories().catch(() => [])).filter((s) => s._id !== story._id && !series.some((x) => x._id === s._id) && s.category === story.category).slice(0, 3);
+const pageUrl = Astro.url.origin + Astro.url.pathname;
+const share = [
+  { label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(story.title + " " + pageUrl)}` },
+  { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}` },
+  { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}` },
+  { label: "X", href: `https://twitter.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(story.title)}` },
+  { label: "Email", href: `mailto:?subject=${encodeURIComponent(story.title)}&body=${encodeURIComponent(pageUrl)}` },
+];
+const ld = {
+  "@context": "https://schema.org",
+  "@type": story.kind === "reportage" ? "ReportageNewsArticle" : "Article",
+  headline: story.title,
+  ...(story.subtitle ? { alternativeHeadline: story.subtitle } : {}),
+  ...(story.byline ? { author: { "@type": "Person", name: story.byline } } : {}),
+  ...(date ? { datePublished: date } : {}),
+  ...(cover ? { image: [cover] } : {}),
+  inLanguage: story.language || "en",
+  publisher: { "@type": "Organization", name: "A Mulher de Aço — The Woman of Steel" },
+  mainEntityOfPage: pageUrl,
+};
+---
+<SiteLayout title={story.seoTitle || story.title} description={story.seoDescription || story.subtitle || undefined} type="article" image={cover || undefined} noindex={!live} lang={langCode}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  {preview && !live && (
+    <div class="preview-bar gutter" role="note">
+      <strong>Preview</strong> · {STATUS_LABEL[story.status as keyof typeof STATUS_LABEL] ?? story.status} — this story is not public.
+      <a href={`/admin/stories/${story._id}`}>Back to the editor</a>
+    </div>
+  )}
+  <article class="story">
+    <header class="gutter wrap s-head">
+      <p class="kicker">
+        {category ? <a href={`/stories?category=${category.slug}`}>{category.title}</a> : "Story"}
+        {story.series && <span> · {story.series}{story.seriesPart ? `, part ${story.seriesPart}` : ""}</span>}
+      </p>
+      <h1 class="display s-title" lang={langCode}>{title}</h1>
+      {story.subtitle && !original && <p class="dek s-dek">{story.subtitle}</p>}
+      <p class="meta s-meta">
+        {story.byline && <span>By <strong>{story.byline}</strong></span>}
+        {dateLabel && <time datetime={date}>{dateLabel}</time>}
+        {kind && <span>{kind}</span>}
+        <span>{minutes} min read</span>
+      </p>
+      {story.originalBody?.blocks?.length > 0 && (
+        <nav class="s-lang" aria-label="Read this story in">
+          <a class="pill" href={Astro.url.pathname + (preview ? "?preview=1" : "")} aria-current={!original ? "true" : undefined} lang="en">English</a>
+          <a class="pill" href={Astro.url.pathname + "?lang=original" + (preview ? "&preview=1" : "")} aria-current={original ? "true" : undefined} lang={story.originalLanguage}>
+            {story.originalLanguage?.startsWith("pt") ? "Original em português" : "Original"}
+          </a>
+        </nav>
+      )}
+    </header>
+
+    {cover && (
+      <figure class="s-cover gutter wrap">
+        <img src={cover} alt={story.coverAlt ?? ""} width="1800" height="1100" fetchpriority="high" />
+        {(story.coverCaption || story.coverCredit) && <figcaption class="meta">{story.coverCaption}{story.coverCredit && <span> · {story.coverCredit}</span>}</figcaption>}
+      </figure>
+    )}
+
+    <div class="gutter s-body-wrap">
+      <div class="prose dropcap s-body" lang={langCode} set:html={renderBlocks(body, (src, w) => imgSrc(src, w, Math.round(w * 0.66)))} />
+
+      {sources.length > 0 && (
+        <section class="s-sources" aria-label="Sources">
+          <p class="kicker">Sources</p>
+          <ul>{sources.map((s) => <li set:html={inline(s)} />)}</ul>
+        </section>
+      )}
+
+      <div class="s-share" aria-label="Share this story">
+        <p class="kicker">Share</p>
+        <div class="s-share-row">
+          {share.map((s) => <a class="pill" href={s.href} target="_blank" rel="noopener">{s.label}</a>)}
+          <button type="button" class="pill" data-copy={pageUrl}>Copy link</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  {series.length > 1 && (
+    <section class="gutter wrap section-tight s-series" aria-label="The series">
+      <p class="kicker">The series</p>
+      <h2 class="headline">{story.series}</h2>
+      <ol>
+        {series.map((s) => (
+          <li>
+            <a href={`/stories/${s.slug}${preview ? "?preview=1" : ""}`} aria-current={s._id === story._id ? "page" : undefined}>
+              <span class="numeral">{String(s.seriesPart ?? "").padStart(2, "0")}</span>
+              <span class="s-series-t">{s.title}</span>
+              {!isLive(s) && <span class="meta">({STATUS_LABEL[s.status as keyof typeof STATUS_LABEL] ?? s.status})</span>}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <section class="on-mist">
+    <div class="gutter wrap section-tight s-cta">
+      <div>
+        <p class="kicker">Your turn</p>
+        <h2 class="headline">Every story here connects with another. Share yours.</h2>
+        <p><a class="btn btn-royal" href="/share-your-story">Share your story <span class="arr" aria-hidden="true">→</span></a></p>
+      </div>
+      <div>
+        <p class="kicker">Letters</p>
+        <p class="s-cta-text">New stories, editions and events, sent when there is something worth reading.</p>
+        <NewsletterForm source="story" compact />
+      </div>
+    </div>
+  </section>
+
+  {related.length > 0 && (
+    <section class="gutter wrap section-tight" aria-label="Related stories">
+      <p class="kicker">Read next</p>
+      <div class="s-related">{related.map((s, i) => <StoryCard story={s} categoryLabel={category?.title} delay={i * 90} />)}</div>
+    </section>
+  )}
+</SiteLayout>
+
+<style>
+  .preview-bar { position: sticky; top: 64px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-block: 10px; background: #FFF4D6; color: #5A3A00; font-size: 14px; border-bottom: 1px solid #F0D58C; }
+  .preview-bar a { color: inherit; font-weight: 600; }
+  .s-head { padding-top: calc(env(safe-area-inset-top, 0px) + 150px); padding-bottom: 48px; max-width: 1100px; }
+  .s-head .kicker a { text-decoration: none; }
+  .s-title { margin: 18px 0 0; font-size: clamp(46px, 7.4vw, 112px); max-width: 14ch; }
+  .s-dek { margin: 26px 0 0; max-width: 40ch; }
+  .s-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 30px 0 0; padding-top: 18px; border-top: 1px solid var(--color-border); }
+  .s-meta strong { color: var(--color-ink); font-weight: 600; }
+  .s-lang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .s-cover { margin: 0 auto 64px; }
+  .s-cover img { width: 100%; height: auto; max-height: 82vh; object-fit: cover; border-radius: 2px; }
+  .s-cover figcaption { margin-top: 10px; }
+  .s-body-wrap { display: grid; justify-items: center; padding-bottom: 72px; }
+  .s-body { width: 100%; }
+  .s-sources, .s-share { width: 100%; max-width: var(--measure); margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--color-border); }
+  .s-sources ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
+  .s-share-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .s-share-row button { cursor: pointer; font: inherit; }
+  .s-series h2 { font-size: clamp(28px, 3vw, 40px); margin: 10px 0 24px; }
+  .s-series ol { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--color-border); }
+  .s-series a { display: flex; align-items: baseline; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--color-border); text-decoration: none; }
+  .s-series .numeral { font-size: 28px; color: var(--color-gold-ink); min-width: 2ch; }
+  .s-series-t { font-family: var(--font-display); font-variation-settings: "opsz" 36, "SOFT" 50; font-size: clamp(22px, 2.2vw, 30px); }
+  .s-series a:hover .s-series-t, .s-series a[aria-current="page"] .s-series-t { color: var(--color-royal); }
+  .s-series a[aria-current="page"] .s-series-t::after { content: " — you are here"; font-family: var(--font-sans); font-size: 13px; color: var(--color-muted-foreground); }
+  .s-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  .s-cta h2 { font-size: clamp(28px, 3vw, 40px); margin: 10px 0 22px; max-width: 18ch; }
+  .s-cta-text { margin: 10px 0 18px; color: var(--color-muted-foreground); }
+  .s-related { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 18px; }
+  @media (max-width: 860px) { .s-cta, .s-related { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = "Link copied"; }
+      catch { b.textContent = "Copy failed"; }
+      setTimeout(() => (b.textContent = "Copy link"), 2200);
+    }),
+  );
+</script>

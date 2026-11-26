@@ -1,0 +1,59 @@
+---
+// List of one module's items, with status filter and search.
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { gate } from "../../../lib/server/gate";
+import { query, iso } from "../../../lib/server/cms";
+import { MODULES, STATUS_LABEL, STATUSES } from "../../../lib/modules";
+
+const m = MODULES[Astro.params.module ?? ""];
+if (!m) return new Response(null, { status: 404 });
+const staff = await gate(Astro);
+if (staff instanceof Response) return staff;
+
+const status = Astro.url.searchParams.get("status") ?? "";
+const q = (Astro.url.searchParams.get("q") ?? "").trim().toLowerCase();
+let items: Record<string, any>[] = [];
+let failed = false;
+try {
+  ({ items } = await query(m.collection, { limit: 100, sort: [{ fieldName: "_updatedDate", order: "DESC" }] }));
+} catch (e) { console.error(e); failed = true; }
+const st = (i: Record<string, any>) => i.status || "published";
+const shown = items.filter((i) => (!status || st(i) === status) && (!q || String(i[m.titleField] ?? "").toLowerCase().includes(q)));
+const counts: Record<string, number> = {};
+for (const i of items) counts[st(i)] = (counts[st(i)] ?? 0) + 1;
+const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(d)) : "—"; };
+---
+<AdminLayout title={m.title} section={m.id} staff={staff}>
+  <a class="btn btn-royal" slot="actions" href={`/admin/${m.id}/new`}>New {m.singular}</a>
+  <form class="lst-tools" method="get">
+    <nav class="row-gap" aria-label="Filter by status">
+      <a class="pill" href={`/admin/${m.id}`} aria-current={!status ? "true" : undefined}>All ({items.length})</a>
+      {STATUSES.filter((s) => counts[s]).map((s) => <a class="pill" href={`/admin/${m.id}?status=${s}`} aria-current={status === s ? "true" : undefined}>{STATUS_LABEL[s]} ({counts[s]})</a>)}
+    </nav>
+    <label class="sr-only" for="lst-q">Search</label>
+    <input id="lst-q" class="input lst-q" type="search" name="q" value={q} placeholder={`Search ${m.title.toLowerCase()}`} />
+    {status && <input type="hidden" name="status" value={status} />}
+  </form>
+  {failed ? <p class="notice notice-err">This list couldn't be loaded from Wix. Reload the page to try again.</p> : shown.length === 0 ? (
+    <div class="card"><p class="muted">{items.length ? "Nothing matches this filter." : `No ${m.title.toLowerCase()} yet.`}</p><a class="btn btn-royal" href={`/admin/${m.id}/new`}>Create the first {m.singular}</a></div>
+  ) : (
+    <table class="tbl">
+      <thead><tr><th>Title</th><th>Status</th>{m.dateField && <th>Date</th>}<th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {shown.map((i) => (
+          <tr>
+            <td><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField] || "(untitled)"}</a>{i.byline && <div class="muted">By {i.byline}</div>}{i.featured && <div class="muted">★ Featured</div>}</td>
+            <td><span class={`badge b-${st(i)}`}>{STATUS_LABEL[st(i) as keyof typeof STATUS_LABEL] ?? st(i)}</span></td>
+            {m.dateField && <td class="muted">{when(i[m.dateField])}</td>}
+            <td class="muted">{when(i._updatedDate)}</td>
+            <td>{i.slug && <a href={`${m.publicPath}/${i.slug}?preview=1`} target="_blank" rel="noopener">Preview ↗</a>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+  <style>
+    .lst-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .lst-q { max-width: 320px; min-height: 40px; }
+  </style>
+</AdminLayout>

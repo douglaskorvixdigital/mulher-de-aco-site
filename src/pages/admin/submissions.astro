@@ -1,0 +1,58 @@
+---
+// Submissions from readers, read from Wix Forms' own collections; review status kept separately.
+// Personal data is shown only to staff, on the server-rendered page — never sent to the public site.
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import SubmissionReview from "../../components/admin/SubmissionReview";
+import { gate } from "../../lib/server/gate";
+import { query, iso } from "../../lib/server/cms";
+import { FORMS, REVIEW_STATES, fieldLabel } from "../../lib/forms";
+
+const staff = await gate(Astro);
+if (staff instanceof Response) return staff;
+const form = FORMS.find((f) => f.id === Astro.url.searchParams.get("form")) ?? FORMS[0];
+const filter = Astro.url.searchParams.get("review") ?? "";
+let subs: Record<string, any>[] = [];
+let failed = false;
+try { ({ items: subs } = await query(form.collection, { limit: 100, sort: [{ fieldName: "_createdDate", order: "DESC" }] })); } catch (e) { console.error(e); failed = true; }
+const reviews = await query("SubmissionReviews", { filter: { formId: form.id }, limit: 100 }).catch(() => ({ items: [] as any[] }));
+const reviewOf = (id: string) => reviews.items.find((r) => r.submissionId === id);
+const shown = subs.filter((s) => !filter || (reviewOf(s._id)?.status ?? "new") === filter);
+const HIDE = new Set(["_id", "_owner", "_createdDate", "_updatedDate", "createdDate", "status", "submitter", "namespace", "formId", "contactId", "orderDetails", "revision"]);
+const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(d)) : ""; };
+const show = (v: any) => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : typeof v === "object" && v ? JSON.stringify(v) : String(v ?? ""));
+---
+<AdminLayout title="Submissions" section="submissions" staff={staff}>
+  <nav class="row-gap" aria-label="Form" style="margin-bottom:12px">
+    {FORMS.map((f) => <a class="pill" href={`/admin/submissions?form=${f.id}`} aria-current={f.id === form.id ? "true" : undefined}>{f.label}</a>)}
+  </nav>
+  <nav class="row-gap" aria-label="Review status" style="margin-bottom:16px">
+    <a class="pill" href={`/admin/submissions?form=${form.id}`} aria-current={!filter ? "true" : undefined}>All ({subs.length})</a>
+    {REVIEW_STATES.map((r) => <a class="pill" href={`/admin/submissions?form=${form.id}&review=${r.value}`} aria-current={filter === r.value ? "true" : undefined}>{r.label}</a>)}
+  </nav>
+  <p class="muted">Submissions never become public on their own. Workflow: New → In review → Contacted → Approved → Draft created (or Declined). Delete personal data you no longer need from the Wix dashboard (Forms &amp; Submissions).</p>
+  {failed ? <p class="notice notice-err">Submissions couldn't be loaded from Wix. Reload to try again.</p> : shown.length === 0 ? <div class="card"><p class="muted">No submissions here yet.</p></div> : (
+    <ul class="sub-list">
+      {shown.map((s) => {
+        const r = reviewOf(s._id);
+        return (
+          <li class="card sub">
+            <div class="sub-data">
+              <p class="muted">{when(s._createdDate ?? s.createdDate)}</p>
+              <dl>{Object.entries(s).filter(([k, v]) => !HIDE.has(k) && v !== "" && v != null).map(([k, v]) => <div><dt>{fieldLabel(k)}</dt><dd>{show(v)}</dd></div>)}</dl>
+            </div>
+            <SubmissionReview client:load submissionId={s._id} formId={form.id} status={r?.status ?? "new"} notes={r?.notes ?? ""} />
+          </li>
+        );
+      })}
+    </ul>
+  )}
+  <style>
+    .sub-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+    .sub { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; }
+    .sub dl { margin: 0; display: grid; gap: 8px; }
+    .sub dt { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted-foreground); }
+    .sub dd { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sub-data p { margin: 0 0 8px; }
+    @media (max-width: 900px) { .sub { grid-template-columns: 1fr; } }
+  </style>
+</AdminLayout>

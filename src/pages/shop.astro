@@ -1,7 +1,7 @@
 ---
-// Shop — products and categories fetched SERVER-SIDE (SEO), filtered live on the client.
+// Shop — Wix Stores products and categories, fetched server-side (SEO) and filtered live on the
+// client by the shipped storefront components. Products, prices, stock and checkout are Wix's.
 import SiteLayout from "../layouts/SiteLayout.astro";
-import PageHero from "../components/PageHero.astro";
 import ShopView from "../components/storefront/ShopView";
 import { fetchProducts, fetchCategories } from "../wix/storefront/catalog";
 import type { Category, ProductSummary } from "../wix/storefront/types";
@@ -14,7 +14,14 @@ try {
   // Guarded: the island renders its own empty/error state.
 }
 ---
-<SiteLayout title="Loja" description="Edições da revista e publicações da A Mulher de Aço.">
-  <PageHero eyebrow="Loja" title="Edições e livros" intro="Edições da revista e publicações da A Mulher de Aço."></PageHero>
-  <ShopView client:load initialProducts={products} initialCategories={categories} />
+<SiteLayout title="Shop" description="Editions of the magazine and publications from A Mulher de Aço.">
+  <header class="page-head gutter wrap">
+    <p class="kicker">Shop</p>
+    <h1 class="display">Editions &amp; books</h1>
+    <p class="dek">Printed editions of the magazine and publications from A Mulher de Aço.</p>
+  </header>
+  <div class="gutter wrap shop-body">
+    <ShopView client:load initialProducts={products} initialCategories={categories} />
+  </div>
 </SiteLayout>
+<style>.shop-body { padding-block: 40px 96px; }</style>

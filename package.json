@@ -12,11 +12,20 @@
     "release": "wix release",
     "generate": "wix generate",
     "env": "wix env",
-    "skills": "wix skills"
+    "skills": "wix skills",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:exposure": "node --env-file=.env.local tests/public-api-exposure.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "build:release": "astro build && node -e \"require('fs').rmSync('dist/server/.dev.vars',{force:true});console.log('removed dist/server/.dev.vars (local secrets never ship)')\"",
+    "test:unit": "esbuild tests/unit/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build/unit --out-extension:.js=.mjs --log-level=warning && node --test .test-build/unit/",
+    "test:integration": "esbuild tests/integration/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build/integration --out-extension:.js=.mjs --log-level=warning --alias:@wix/data=./tests/mocks/wix-data.ts --alias:@wix/essentials=./tests/mocks/wix-essentials.ts --alias:@wix/members=./tests/mocks/wix-members.ts --alias:@wix/media=./tests/mocks/wix-media.ts && node --test .test-build/integration/"
   },
   "dependencies": {
     "@fontsource-variable/cinzel": "5.3.0",
+    "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/epilogue": "5.3.0",
+    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource-variable/newsreader": "5.3.0",
     "@tailwindcss/vite": "^4.1.7",
     "@wix/astro": "^3.0.0",
     "@wix/astro-pages": "^3.0.0",
@@ -27,6 +36,8 @@
     "@wix/ecom": "^1.0.2451",
     "@wix/essentials": "^1.0.6",
     "@wix/forms": "^1.0.501",
+    "@wix/media": "1.0.277",
+    "@wix/members": "1.0.551",
     "@wix/redirects": "^1.0.125",
     "@wix/ricos": "^11.17.0",
     "@wix/sdk": "^1.21.5",
@@ -43,6 +54,7 @@
     "@types/react-dom": "^18.3.1",
     "@wix/astro-wix-hosting-adapter": "^3.0.0",
     "@wix/cli": "^1.1.92",
+    "axe-core": "4.11.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }

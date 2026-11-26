@@ -1,20 +1,82 @@
 ---
-// Events — items fetched SERVER-SIDE (SEO) from the Wix CMS collection "Events".
+// Events: upcoming first, then the archive of past events.
 import SiteLayout from "../layouts/SiteLayout.astro";
-import PageHero from "../components/PageHero.astro";
-import CollectionView from "../components/cms/CollectionView";
-import { queryItems } from "../wix/cms/items";
-import type { CmsPage } from "../wix/cms/types";
-const SORT = [{ field: "startDate", direction: "desc" as const }];
-const FIELDS = { title: "title", image: "image", date: "startDate", kicker: "location" };
-let page: CmsPage = { items: [], hasNext: false, total: null };
-try {
-  page = await queryItems("Events", { sort: SORT, limit: 12 });
-} catch {
-  // Guarded: the island renders its own empty/error state.
-}
+import NewsletterForm from "../components/NewsletterForm.astro";
+import { liveEvents } from "../lib/server/content";
+import { iso } from "../lib/server/cms";
+import { imgSrc } from "../wix/media";
+
+let data = { upcoming: [] as Record<string, any>[], past: [] as Record<string, any>[] };
+let failed = false;
+try { data = await liveEvents(); } catch (e) { console.error(e); failed = true; }
+const f = (v: any, o: Intl.DateTimeFormatOptions) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(new Date(d)) : ""; };
+const where = (e: Record<string, any>) => (e.isOnline ? "Online" : [e.venue, e.city, e.country].filter(Boolean).join(", ") || e.location || "");
 ---
-<SiteLayout title="Eventos" description="Lançamentos, encontros e eventos organizados pela A Mulher de Aço.">
-  <PageHero eyebrow="Eventos" title="Encontros da revista" intro="Lançamentos, encontros e eventos organizados pela A Mulher de Aço."></PageHero>
-  <CollectionView client:load collectionId="Events" basePath="/events" fields={FIELDS} emptyText="Nenhum evento agendado no momento." sort={SORT} limit={12} initialItems={page.items} initialHasNext={page.hasNext} />
+<SiteLayout title="Events" description="Gatherings, launches and conversations organised by A Mulher de Aço.">
+  <header class="page-head gutter wrap">
+    <p class="kicker">Gatherings</p>
+    <h1 class="display">Events</h1>
+    <p class="dek">Launches, conversations and gatherings of the magazine and its community.</p>
+  </header>
+
+  {failed && <section class="gutter wrap section-tight"><p class="notice notice-err">Events couldn't be loaded right now. Please try again in a moment.</p></section>}
+
+  <section class="gutter wrap section-tight" aria-labelledby="ev-up">
+    <h2 id="ev-up" class="headline ev-h2">Upcoming</h2>
+    {data.upcoming.length > 0 ? (
+      <ul class="ev-list">
+        {data.upcoming.map((e) => (
+          <li data-reveal>
+            <a href={`/events/${e.slug}`} class="ev-row">
+              <span class="ev-date"><span class="numeral">{f(e.startDate, { day: "2-digit" })}</span><span class="label">{f(e.startDate, { month: "short", year: "numeric" })}</span></span>
+              <span class="ev-main"><span class="headline ev-t">{e.title}</span>{e.subtitle && <span class="ev-sub">{e.subtitle}</span>}<span class="meta">{[where(e), e.startTime && `${e.startTime}${e.timeZone ? ` (${e.timeZone.split("/").pop()?.replace("_", " ")})` : ""}`].filter(Boolean).join(" · ")}</span></span>
+              {e.image ? <span class="frame ev-img"><img src={imgSrc(e.image, 480, 320)} alt="" loading="lazy" /></span> : <span class="ev-arr" aria-hidden="true">→</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : !failed && (
+      <div class="ev-empty">
+        <p class="serif">No events are announced right now. Leave your email and we'll let you know about the next gathering.</p>
+        <NewsletterForm source="events-empty" compact />
+      </div>
+    )}
+  </section>
+
+  {data.past.length > 0 && (
+    <section class="gutter wrap section-tight" aria-labelledby="ev-past">
+      <h2 id="ev-past" class="headline ev-h2">Past events</h2>
+      <ul class="ev-list ev-past">
+        {data.past.map((e) => (
+          <li><a href={`/events/${e.slug}`} class="ev-row">
+            <span class="ev-date"><span class="numeral">{f(e.startDate, { day: "2-digit" })}</span><span class="label">{f(e.startDate, { month: "short", year: "numeric" })}</span></span>
+            <span class="ev-main"><span class="headline ev-t">{e.title}</span><span class="meta">{where(e)}</span></span>
+            <span class="ev-arr" aria-hidden="true">→</span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="on-mist"><div class="gutter wrap section-tight ev-cta"><div><p class="kicker">Partner with us</p><h2 class="headline">Bring A Mulher de Aço to your city or organisation.</h2></div><a class="btn btn-royal" href="/partnerships#inquiry">Get in touch <span class="arr" aria-hidden="true">→</span></a></div></section>
 </SiteLayout>
+
+<style>
+  .ev-h2 { font-size: clamp(28px, 3vw, 42px); margin: 0 0 24px; }
+  .ev-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+  .ev-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 28px; align-items: center; padding: 26px 0; border-bottom: 1px solid var(--color-border); text-decoration: none; }
+  .ev-date { display: grid; gap: 4px; }
+  .ev-date .numeral { font-size: 52px; color: var(--color-royal); }
+  .ev-main { display: grid; gap: 6px; }
+  .ev-t { font-size: clamp(24px, 2.6vw, 36px); transition: color var(--t-std); }
+  .ev-sub { font-family: var(--font-serif); font-size: 18px; color: var(--color-muted-foreground); }
+  .ev-row:hover .ev-t { color: var(--color-royal); }
+  .ev-img { width: 200px; aspect-ratio: 3 / 2; border-radius: 2px; }
+  .ev-arr { font-size: 22px; color: var(--color-royal); }
+  .ev-past .numeral { color: var(--color-muted-foreground); }
+  .ev-empty { display: grid; gap: 18px; max-width: 640px; padding: 24px 0; }
+  .ev-empty p { margin: 0; font-size: 22px; line-height: 1.4; }
+  .ev-cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }
+  .ev-cta h2 { margin: 10px 0 0; font-size: clamp(28px, 3vw, 40px); max-width: 22ch; }
+  @media (max-width: 760px) { .ev-row { grid-template-columns: 80px 1fr; } .ev-img, .ev-arr { display: none; } .ev-date .numeral { font-size: 40px; } }
+</style>

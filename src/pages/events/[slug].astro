@@ -1,30 +1,78 @@
 ---
-// One item of the "Events" CMS collection. Plain title/description SEO (CMS has no owner-editable type).
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { getItemBy } from "../../wix/cms/items";
-import { formatDate } from "../../wix/cms/items-core";
-import { imgAttrs, imgRatio } from "../../wix/media";
-import type { CmsItem } from "../../wix/cms/types";
-let item: CmsItem | null = null;
-try {
-  item = await getItemBy("Events", "slug", Astro.params.slug!);
-} catch {
-  // Guarded: an unhandled SSR throw truncates the response mid-stream.
-}
-if (!item) return new Response(null, { status: 404 });
-const title = String(item.title ?? "");
-const image = imgAttrs(item.image as string, "(min-width: 1024px) 60vw, 100vw", imgRatio(item.image as string) ?? 1.5);
+import { bySlug } from "../../lib/server/content";
+import { getStaff } from "../../lib/server/staff";
+import { iso } from "../../lib/server/cms";
+import { paragraphs, lines } from "../../lib/blocks";
+import { imgSrc } from "../../wix/media";
+import { unavailable } from "../../lib/server/unavailable";
+
+const preview = Astro.url.searchParams.has("preview") && !!(await getStaff());
+let e: Record<string, any> | null;
+try { e = await bySlug("Events", Astro.params.slug!, "startDate", preview); } catch (err) { console.error(err); return unavailable(); }
+if (!e) return new Response(null, { status: 404, statusText: "Not found" });
+const start = iso(e.startDate);
+const end = iso(e.endDate);
+const day = (d: string | null) => (d ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(d)) : "");
+const tz = e.timeZone ? e.timeZone.split("/").pop()!.replace(/_/g, " ") : "";
+const when = [day(start), e.startTime && `${e.startTime}${e.endTime ? `–${e.endTime}` : ""}${tz ? ` (${tz} time)` : ""}`].filter(Boolean).join(" · ");
+const until = end && end !== start ? `Until ${day(end)}` : "";
+const where = e.isOnline ? "Online" : [e.venue, e.address, e.city, e.country].filter(Boolean).join(", ") || e.location || "";
+const past = (Date.parse(end ?? start ?? "") || 0) < new Date(new Date().toDateString()).getTime();
+const image = e.image ? imgSrc(e.image, 1600, 1000) : "";
+const gallery = lines(e.gallery);
+const ld = {
+  "@context": "https://schema.org", "@type": "Event", name: e.title,
+  ...(start ? { startDate: start.slice(0, 10) + (e.startTime ? `T${e.startTime}` : "") } : {}),
+  ...(end ? { endDate: end.slice(0, 10) + (e.endTime ? `T${e.endTime}` : "") } : {}),
+  eventAttendanceMode: e.isOnline ? "https://schema.org/OnlineEventAttendanceMode" : "https://schema.org/OfflineEventAttendanceMode",
+  ...(where && !e.isOnline ? { location: { "@type": "Place", name: e.venue || where, address: [e.address, e.city, e.country].filter(Boolean).join(", ") || where } } : {}),
+  ...(image ? { image: [image] } : {}),
+  organizer: { "@type": "Organization", name: "A Mulher de Aço — The Woman of Steel" },
+};
 ---
-<SiteLayout title={title} description={String(item.summary ?? title)}>
-  <article class="flex max-w-3xl flex-col gap-5">
-    <a href="/events" class="text-sm text-muted-foreground">← Todos os eventos</a>
-    {item.location && <p class="eyebrow">{String(item.location)}</p>}
-    <h1 class="font-[family-name:var(--font-display)] text-[clamp(36px,5.4vw,84px)] font-medium leading-none tracking-[-.045em]">{title}</h1>
-    {item.startDate && <p class="text-muted-foreground">{formatDate(item.startDate)}</p>}
-    {"src" in image
-      ? <img {...image} loading="eager" alt={title} class="w-full rounded-lg" />
-      : null}
-    {item.description && <div class="max-w-prose" set:html={String(item.description)} />}
-    {item.registrationUrl && <a href={String(item.registrationUrl)} target="_blank" rel="noopener" class="self-start rounded-control bg-primary px-6 py-3 font-medium text-primary-foreground no-underline">Inscrever-se<span class="sr-only"> (abre em nova aba)</span></a>}
+<SiteLayout title={e.seoTitle || e.title} description={e.seoDescription || e.subtitle || undefined} image={image || undefined} noindex={preview && e.status !== "published"}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <article>
+    <header class="gutter wrap evd-head">
+      <a class="label evd-back" href="/events">← All events</a>
+      <p class="kicker">{past ? "Past event" : "Upcoming event"}</p>
+      <h1 class="display evd-t">{e.title}</h1>
+      {e.subtitle && <p class="dek">{e.subtitle}</p>}
+      <dl class="evd-facts">
+        {when && <div><dt class="label">When</dt><dd>{when}{until && <><br />{until}</>}</dd></div>}
+        {where && <div><dt class="label">Where</dt><dd>{where}</dd></div>}
+      </dl>
+      {!past && (e.registrationUrl || e.ticketUrl || e.externalUrl) && (
+        <div class="evd-actions">
+          {e.registrationUrl && <a class="btn btn-royal" href={e.registrationUrl} target="_blank" rel="noopener">Register <span class="arr" aria-hidden="true">↗</span></a>}
+          {e.ticketUrl && <a class="btn btn-gold" href={e.ticketUrl} target="_blank" rel="noopener">Tickets <span class="arr" aria-hidden="true">↗</span></a>}
+          {e.externalUrl && <a class="btn btn-line" href={e.externalUrl} target="_blank" rel="noopener">More information</a>}
+        </div>
+      )}
+    </header>
+    {image && <figure class="gutter wrap evd-img"><img src={image} alt="" width="1600" height="1000" /></figure>}
+    {e.description && !/\[placeholder\]/i.test(String(e.description)) && <div class="gutter evd-body"><div class="prose" set:html={paragraphs(e.description)} /></div>}
+    {gallery.length > 0 && (
+      <section class="gutter wrap evd-gallery" aria-label="Gallery">
+        {gallery.map((g) => <figure class="frame"><img src={imgSrc(g, 800, 600)} alt="" loading="lazy" /></figure>)}
+      </section>
+    )}
   </article>
+  <div class="section-tight"></div>
 </SiteLayout>
+
+<style>
+  .evd-head { display: grid; gap: 16px; padding-top: calc(env(safe-area-inset-top, 0px) + 140px); padding-bottom: 48px; max-width: 1100px; }
+  .evd-back { text-decoration: none; color: var(--color-muted-foreground); }
+  .evd-t { margin: 0; font-size: clamp(44px, 6.4vw, 100px); }
+  .evd-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin: 12px 0 0; padding-top: 20px; border-top: 1px solid var(--color-border); }
+  .evd-facts dt { color: var(--color-muted-foreground); }
+  .evd-facts dd { margin: 6px 0 0; font-family: var(--font-serif); font-size: 20px; line-height: 1.4; }
+  .evd-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .evd-img img { width: 100%; max-height: 72vh; object-fit: cover; border-radius: 2px; }
+  .evd-body { display: grid; justify-items: center; padding-block: 48px; }
+  .evd-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .evd-gallery figure { margin: 0; aspect-ratio: 4 / 3; }
+  @media (max-width: 760px) { .evd-gallery { grid-template-columns: 1fr 1fr; } }
+</style>

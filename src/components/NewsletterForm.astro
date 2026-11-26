@@ -1,0 +1,68 @@
+---
+// Newsletter sign-up. Posts to /api/newsletter, which stores the sign-up (with consent) in the
+// admin-only NewsletterSignups collection. Success is shown only when the server confirms it.
+interface Props { source: string; compact?: boolean }
+const { source, compact = false } = Astro.props;
+const id = `nl-${source}`;
+---
+<form class:list={["nl", { "nl-compact": compact }]} method="post" action="/api/newsletter" data-nl novalidate>
+  <input type="hidden" name="source" value={source} />
+  <input type="hidden" name="t" value={Date.now()} />
+  <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="company_website" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="nl-row">
+    {!compact && (
+      <label class="field nl-name" for={`${id}-name`}><span>First name <small>(optional)</small></span><input id={`${id}-name`} name="name" autocomplete="given-name" maxlength="80" /></label>
+    )}
+    <label class="field nl-email" for={`${id}-email`}><span>Email</span><input id={`${id}-email`} name="email" type="email" required autocomplete="email" maxlength="160" inputmode="email" /></label>
+    <button class="btn btn-gold" type="submit">Subscribe</button>
+  </div>
+  <label class="check nl-consent">
+    <input type="checkbox" name="consent" value="yes" required />
+    <span>I agree to receive emails from A Mulher de Aço. I can unsubscribe at any time. See our <a href="/privacy" class="link">privacy notice</a>.</span>
+  </label>
+  <p class="nl-status" role="status" aria-live="polite"></p>
+</form>
+
+<style>
+  .nl { display: grid; gap: 14px; }
+  .nl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: end; }
+  .nl-compact .nl-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .nl-status { margin: 0; min-height: 1.4em; font-size: 14px; font-weight: 600; }
+  .nl-status[data-state="ok"] { color: #0F6A3A; }
+  .nl-status[data-state="err"] { color: var(--color-destructive); }
+  :global(.on-blue) .nl-status[data-state="ok"], :global(.site-foot) .nl-status[data-state="ok"] { color: #BFF5D3; }
+  :global(.on-blue) .nl-status[data-state="err"], :global(.site-foot) .nl-status[data-state="err"] { color: #FFD1CC; }
+  :global(.site-foot) .nl .field > span, :global(.on-blue) .nl .field > span { color: #fff; }
+  :global(.site-foot) .nl .check, :global(.on-blue) .nl .check { color: #DCE8FF; }
+  :global(.site-foot) .nl .link, :global(.on-blue) .nl .link { color: #FFD98A; }
+  @media (max-width: 640px) { .nl-row, .nl-compact .nl-row { grid-template-columns: 1fr; } .nl .btn { width: 100%; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>("form[data-nl]").forEach((form) => {
+    const status = form.querySelector<HTMLElement>(".nl-status")!;
+    const email = form.querySelector<HTMLInputElement>('input[name="email"]')!;
+    const consent = form.querySelector<HTMLInputElement>('input[name="consent"]')!;
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const say = (msg: string, state: "ok" | "err" | "") => { status.textContent = msg; status.dataset.state = state; };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      email.removeAttribute("aria-invalid");
+      if (!email.value || !email.checkValidity()) { email.setAttribute("aria-invalid", "true"); email.focus(); return say("Please enter a valid email address.", "err"); }
+      if (!consent.checked) { consent.focus(); return say("Please tick the box to confirm you want to receive our emails.", "err"); }
+      button.disabled = true;
+      say("Sending…", "");
+      try {
+        const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "We couldn't save your sign-up. Please try again later.");
+        form.reset();
+        say(data.message || "Thank you — you're on the list.", "ok");
+      } catch (err) {
+        say((err as Error).message, "err");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+</script>

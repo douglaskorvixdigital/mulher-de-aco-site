@@ -1,0 +1,94 @@
+---
+// Dashboard: what needs attention, from real data only.
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { gate } from "../../lib/server/gate";
+import { query, count, iso } from "../../lib/server/cms";
+import { MODULES, STATUS_LABEL } from "../../lib/modules";
+import { FORMS } from "../../lib/forms";
+
+const staff = await gate(Astro);
+if (staff instanceof Response) return staff;
+
+const mods = Object.values(MODULES);
+const safe = async <T,>(p: Promise<T>, f: T) => { try { return await p; } catch { return f; } };
+const byModule = await Promise.all(mods.map(async (m) => {
+  const { items } = await safe(query(m.collection, { limit: 100 }), { items: [] as any[], total: 0 });
+  const counts: Record<string, number> = {};
+  for (const i of items) { const s = i.status || "published"; counts[s] = (counts[s] ?? 0) + 1; }
+  return { m, items, counts };
+}));
+const pending = byModule.flatMap(({ m, items }) => items.filter((i) => i.status === "pending").map((i) => ({ m, i })));
+const scheduled = byModule.flatMap(({ m, items }) => items.filter((i) => i.status === "scheduled").map((i) => ({ m, i })));
+const drafts = byModule.flatMap(({ m, items }) => items.filter((i) => i.status === "draft").map((i) => ({ m, i })));
+const reviews = await safe(query("SubmissionReviews", { limit: 100 }), { items: [] as any[], total: 0 });
+const reviewed = new Set(reviews.items.map((r) => r.submissionId));
+const submissionTotals = await Promise.all(FORMS.map(async (f) => {
+  const { items } = await safe(query(f.collection, { limit: 100, sort: [{ fieldName: "_createdDate", order: "DESC" }] }), { items: [] as any[], total: 0 });
+  return { f, total: items.length, unreviewed: items.filter((s) => !reviewed.has(s._id)).length };
+}));
+const newsletter = await safe(count("NewsletterSignups"), 0);
+const log = await safe(query("AuditLog", { limit: 12, sort: [{ fieldName: "at", order: "DESC" }] }), { items: [] as any[], total: 0 });
+const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(d)) : ""; };
+---
+<AdminLayout title={`Welcome, ${staff.name.split(" ")[0]}`} section="dashboard" staff={staff}>
+  <div class="row-gap" slot="actions">
+    <a class="btn btn-royal" href="/admin/stories/new">New story</a>
+    <a class="btn btn-quiet" href="/admin/events/new">New event</a>
+  </div>
+
+  <section class="dash-grid">
+    <div class="card dash-attn">
+      <h2>Waiting for approval</h2>
+      {pending.length ? (
+        <ul class="dash-list">{pending.map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted"> · {m.title}</span></li>)}</ul>
+      ) : <p class="muted">Nothing is waiting for approval.</p>}
+      {staff.role === "admin" && pending.length > 0 && <p class="muted dash-note">Open an item to publish it, schedule it, or send it back with notes.</p>}
+    </div>
+    <div class="card">
+      <h2>Scheduled</h2>
+      {scheduled.length ? (
+        <ul class="dash-list">{scheduled.map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted"> · {when(i[m.dateField ?? "publishAt"])}</span></li>)}</ul>
+      ) : <p class="muted">Nothing scheduled.</p>}
+    </div>
+    <div class="card">
+      <h2>Drafts</h2>
+      {drafts.length ? (
+        <ul class="dash-list">{drafts.slice(0, 8).map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted"> · {m.title}</span></li>)}</ul>
+      ) : <p class="muted">No drafts.</p>}
+    </div>
+  </section>
+
+  <section class="dash-grid">
+    <div class="card">
+      <h2>Content</h2>
+      <table class="tbl dash-tbl">
+        <thead><tr><th>Section</th>{(["published", "scheduled", "pending", "draft"] as const).map((s) => <th>{STATUS_LABEL[s]}</th>)}</tr></thead>
+        <tbody>{byModule.map(({ m, counts }) => <tr><td><a href={`/admin/${m.id}`}>{m.title}</a></td>{(["published", "scheduled", "pending", "draft"] as const).map((s) => <td>{counts[s] ?? 0}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>From readers</h2>
+      <ul class="dash-list">
+        {submissionTotals.map(({ f, total, unreviewed }) => <li><a href={`/admin/submissions?form=${f.id}`}>{f.label}</a><span class="muted"> · {total} received{unreviewed ? `, ${unreviewed} not reviewed` : ""}</span></li>)}
+        <li><a href="/admin/newsletter">Newsletter</a><span class="muted"> · {newsletter} sign-up{newsletter === 1 ? "" : "s"}</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Recent activity</h2>
+      {log.items.length ? (
+        <ul class="dash-list">{log.items.map((l) => <li><span>{l.actor}</span> <span class="muted">{l.action}</span> <strong>{l.label}</strong><br /><span class="muted">{when(l.at)}</span></li>)}</ul>
+      ) : <p class="muted">No activity recorded yet.</p>}
+    </div>
+  </section>
+
+  <style>
+    .dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px; font-family: var(--font-sans); font-size: 15px; font-weight: 700; }
+    .dash-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .dash-list a { color: var(--color-royal); font-weight: 600; text-decoration: none; }
+    .dash-attn { border-color: #F0D58C; background: #FFFCF2; }
+    .dash-note { margin: 12px 0 0; font-size: 13px; }
+    .dash-tbl th, .dash-tbl td { padding: 8px; font-size: 13px; }
+    @media (max-width: 1100px) { .dash-grid { grid-template-columns: 1fr; } }
+  </style>
+</AdminLayout>

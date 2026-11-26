@@ -1,26 +1,42 @@
 ---
-// Contato — the Wix form schema is fetched SERVER-SIDE so the first paint has the fields.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import WixFormView from "../components/forms/WixFormView";
 import { getForm } from "../wix/forms/forms";
 import type { FormDto } from "../wix/forms/types";
+import { siteContent } from "../lib/server/content";
 
 const FORM_ID = "d24f23c5-b9a2-4755-89f2-6f245830147a";
 let form: FormDto | null = null;
-try {
-  form = await getForm(FORM_ID);
-} catch {
-  // Guarded: the island loads the schema itself and shows the real error if it fails again.
-}
+try { form = await getForm(FORM_ID); } catch { /* the island shows the real error */ }
+const s = await siteContent("settings");
 ---
-<SiteLayout title="Fale com a redação" description="Dúvidas, sugestões e pedidos de imprensa para A Mulher de Aço / The Woman of Steel">
-  <div class="grid gap-12 lg:grid-cols-[2fr_3fr]">
-    <div>
-      <p class="eyebrow">Contato</p>
-      <h1 class="mb-6 font-[family-name:var(--font-display)] text-[clamp(40px,5.4vw,88px)] font-medium leading-none tracking-[-.045em]">Fale com a redação</h1>
-      <p class="max-w-md text-muted-foreground">Dúvidas, sugestões e pedidos de imprensa para A Mulher de Aço / The Woman of Steel</p>
-      <ul class="mt-8 flex flex-col gap-2 text-sm"><li><a href="mailto:editorial@amulherdeaco.com">editorial@amulherdeaco.com</a></li><li><a href="mailto:amulherdeaco@gmail.com">amulherdeaco@gmail.com</a></li><li><a href="tel:+12032975498">+1 203-297-5498</a></li></ul>
+<SiteLayout title="Contact" description="Write to the editorial team of A Mulher de Aço.">
+  <header class="page-head gutter wrap">
+    <p class="kicker">Contact</p>
+    <h1 class="display">Write to us.</h1>
+    <p class="dek">Questions, ideas, corrections — the editorial team reads every message.</p>
+  </header>
+  <div class="gutter wrap ct">
+    <div class="ct-intro">
+      <dl class="ct-dl">
+        <div><dt class="label">Editorial</dt><dd><a class="link" href={`mailto:${s.editorialEmail}`}>{s.editorialEmail}</a></dd></div>
+        {s.generalEmail && <div><dt class="label">General</dt><dd><a class="link" href={`mailto:${s.generalEmail}`}>{s.generalEmail}</a></dd></div>}
+        {s.phone && <div><dt class="label">Phone</dt><dd><a class="link" href={`tel:${s.phone.replace(/[^+\d]/g, "")}`}>{s.phone}</a></dd></div>}
+      </dl>
+      <p class="meta">Advertising or sponsorship? <a class="link" href="/partnerships#inquiry">Use the partnership form</a>. A story to tell? <a class="link" href="/share-your-story">Share it here</a>.</p>
     </div>
-    <WixFormView client:load formId={FORM_ID} initialForm={form ?? undefined} submitLabel="Enviar mensagem" />
+    <div class="ct-form"><WixFormView client:load formId={FORM_ID} initialForm={form ?? undefined} submitLabel="Send message" /></div>
   </div>
+  <div class="section-tight"></div>
 </SiteLayout>
+
+<style>
+  .ct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 6vw; padding-top: clamp(40px, 6vw, 72px); }
+  .ct-intro { display: grid; gap: 20px; align-content: start; }
+  .ct-title { margin: 0; font-size: clamp(48px, 6vw, 96px); }
+  .ct-dl { display: grid; gap: 16px; margin: 8px 0; }
+  .ct-dl dt { color: var(--color-muted-foreground); }
+  .ct-dl dd { margin: 4px 0 0; font-size: 18px; overflow-wrap: anywhere; }
+  .ct-form { align-self: start; padding: clamp(20px, 3vw, 40px); background: var(--color-mist); border-radius: 6px; }
+  @media (max-width: 900px) { .ct { grid-template-columns: 1fr; } }
+</style>

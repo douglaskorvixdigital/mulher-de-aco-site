@@ -174,7 +174,9 @@ if (root) {
   };
 
   // start: hold the scene until the photograph is decoded (the horizon line is the loader)
-  portal.forEach((el) => (el.inert = true));
+  // Only while the entrance is actually showing: a returning visitor (intro already seen this
+  // session) or reduced motion skips it, and the portal must stay usable.
+  if (document.documentElement.classList.contains("intro-on")) portal.forEach((el) => (el.inert = true));
   applyCam();
   { const tl = gsap.timeline(); stateTo(tl, 1, 0, 0); tl.progress(1); }
   setUI(1);

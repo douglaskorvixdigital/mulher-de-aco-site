@@ -1,0 +1,16 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+<SiteLayout title="Page not found" noindex>
+  <section class="gutter wrap nf">
+    <p class="kicker">404</p>
+    <h1 class="display">This page took another road.</h1>
+    <p class="dek">The link may be old, or the story may not be published yet.</p>
+    <div class="nf-a"><a class="btn btn-royal" href="/">Home</a><a class="btn btn-line" href="/stories">Stories</a><a class="btn btn-line" href="/magazine">Magazine</a></div>
+  </section>
+</SiteLayout>
+<style>
+  .nf { display: grid; gap: 20px; padding-top: calc(env(safe-area-inset-top, 0px) + 160px); padding-bottom: 140px; max-width: 900px; }
+  .nf h1 { margin: 0; font-size: clamp(44px, 6vw, 96px); }
+  .nf-a { display: flex; flex-wrap: wrap; gap: 12px; }
+</style>

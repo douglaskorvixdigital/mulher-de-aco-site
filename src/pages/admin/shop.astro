@@ -1,0 +1,26 @@
+---
+// The shop runs on Wix Stores. Products, prices, stock, promotions and orders are managed in the
+// Wix dashboard (no duplicate product database here); this page shows what is live and links there.
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { gate } from "../../lib/server/gate";
+import { fetchProducts } from "../../wix/storefront/catalog";
+import wixConfig from "../../../wix.config.json";
+
+const staff = await gate(Astro);
+if (staff instanceof Response) return staff;
+const products = await fetchProducts({ limit: 50 }).catch(() => null);
+const dash = `https://manage.wix.com/dashboard/${wixConfig.siteId}`;
+---
+<AdminLayout title="Shop" section="shop" staff={staff}>
+  <div class="row-gap" slot="actions">
+    <a class="btn btn-royal" href={`${dash}/store/products`} target="_blank" rel="noopener">Manage products ↗</a>
+    <a class="btn btn-quiet" href={`${dash}/ecom-platform/order-list`} target="_blank" rel="noopener">Orders ↗</a>
+  </div>
+  <div class="card" style="margin-bottom:16px"><p style="margin:0">Products, prices, stock, promotions, orders and payments are managed in Wix Stores, which also runs the cart and checkout on this site. Changes there appear on the shop automatically.</p></div>
+  {products === null ? <p class="notice notice-err">Products couldn't be loaded from Wix Stores.</p> : products.length === 0 ? <div class="card"><p class="muted">No visible products.</p></div> : (
+    <table class="tbl">
+      <thead><tr><th>Product</th><th>Price</th><th>Availability</th><th><span class="sr-only">Link</span></th></tr></thead>
+      <tbody>{products.map((p) => <tr><td><strong>{p.name}</strong></td><td>{p.fromPrice ? `From ${p.price}` : p.price}</td><td class="muted">{String(p.availability ?? "")}</td><td><a href={`/products/${p.slug}`} target="_blank" rel="noopener">View ↗</a></td></tr>)}</tbody>
+    </table>
+  )}
+</AdminLayout>

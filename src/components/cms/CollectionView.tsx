@@ -27,7 +27,7 @@ export default function CollectionView(props: {
   const list = useCollection(collectionId, options);
 
   if (list.error && !list.items) {
-    return <p role="alert" className="text-destructive">Não foi possível carregar esta lista. Tente novamente mais tarde.</p>;
+    return <p role="alert" className="text-destructive">This list could not be loaded. Please try again later.</p>;
   }
   if (list.items === null) {
     return (

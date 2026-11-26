@@ -1,0 +1,31 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import ContentEditor from "../../components/admin/ContentEditor";
+import { gate } from "../../lib/server/gate";
+import { can } from "../../lib/server/staff";
+import { loadForEdit } from "../../lib/server/content-admin";
+import { liveStories, liveEditions } from "../../lib/server/content";
+
+const staff = await gate(Astro, "edit");
+if (staff instanceof Response) return staff;
+const { draft, hasUnpublished } = await loadForEdit("home");
+const [stories, editions] = await Promise.all([liveStories().catch(() => []), liveEditions().catch(() => [])]);
+const fields = [
+  { key: "heroKicker", label: "Small line above the title", kind: "text" },
+  { key: "heroTitle", label: "Main title", kind: "text", help: "Split in two lines automatically." },
+  { key: "heroSubtitle", label: "Subtitle", kind: "text" },
+  { key: "heroText", label: "Introduction", kind: "textarea" },
+  { key: "heroPrimaryLabel", label: "Main button — text", kind: "text" },
+  { key: "heroPrimaryHref", label: "Main button — link", kind: "text", help: "A page on this site (e.g. /magazine) or a full https:// link." },
+  { key: "heroSecondaryLabel", label: "Second button — text", kind: "text" },
+  { key: "heroSecondaryHref", label: "Second button — link", kind: "text" },
+  { key: "missionLine", label: "Purpose sentence", kind: "textarea" },
+  { key: "featuredStorySlug", label: "Lead story", kind: "select", options: [{ value: "", label: "Automatic (featured, else newest)" }, ...stories.map((s) => ({ value: s.slug, label: s.title }))], help: "Only published stories are listed." },
+  { key: "featuredEditionSlug", label: "Featured edition", kind: "select", options: [{ value: "", label: "Automatic (featured, else newest)" }, ...editions.map((e) => ({ value: e.slug, label: e.issueLabel || e.title }))] },
+  { key: "sections", label: "Sections", kind: "sections", labels: { edition: "Featured edition", stories: "Stories", women: "Women of Steel", events: "Upcoming events", participate: "Take part", partners: "Partnerships", shop: "Shop", newsletter: "Newsletter" } },
+];
+---
+<AdminLayout title="Home page" section="home" staff={staff}>
+  <p class="muted" style="margin-top:-12px">The cinematic introduction is part of the design and isn't edited here.</p>
+  <ContentEditor client:only="react" contentKey="home" title="Home page" fields={fields as any} draft={draft} hasUnpublished={hasUnpublished} previewHref="/?preview=draft" canPublish={can(staff, "publish")} />
+</AdminLayout>

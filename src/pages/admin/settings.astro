@@ -1,0 +1,24 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import ContentEditor from "../../components/admin/ContentEditor";
+import { gate } from "../../lib/server/gate";
+import { loadForEdit } from "../../lib/server/content-admin";
+
+const staff = await gate(Astro, "settings");
+if (staff instanceof Response) return staff;
+const { draft, hasUnpublished } = await loadForEdit("settings");
+const fields = [
+  { key: "brandStatement", label: "Brand statement (footer)", kind: "textarea" },
+  { key: "tagline", label: "Tagline", kind: "text" },
+  { key: "seoDescription", label: "Default search description", kind: "textarea", help: "Used when a page has no description of its own (about 155 characters)." },
+  { key: "editorialEmail", label: "Editorial email", kind: "text" },
+  { key: "generalEmail", label: "General email", kind: "text" },
+  { key: "phone", label: "Phone", kind: "text" },
+  { key: "social", label: "Social profiles", kind: "social" },
+  { key: "newsletterTitle", label: "Newsletter — title", kind: "text" },
+  { key: "newsletterText", label: "Newsletter — text", kind: "textarea" },
+];
+---
+<AdminLayout title="Settings" section="settings" staff={staff}>
+  <ContentEditor client:only="react" contentKey="settings" title="Settings" fields={fields as any} draft={draft} hasUnpublished={hasUnpublished} canPublish={true} />
+</AdminLayout>

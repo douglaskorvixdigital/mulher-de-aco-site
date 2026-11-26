@@ -1,36 +1,48 @@
 ---
-// Home — the cinematic entrance (Intro) opens over the portal on a first visit in the session;
-// "Entrar no portal" dissolves it into this page. The portal shares the entrance's world: a living
-// sky, the light of a sunrise, white for reading. Maria appears from the cover, never in a box.
+// Home. The approved cinematic entrance (Intro) opens over the portal on a first visit in the
+// session; "Enter the portal" dissolves it into this page. Everything below the entrance is
+// administrable: headline, text and calls to action, the featured edition and story, and which
+// sections appear in which order (SiteContent "home", edited in /admin/home). Each section reads
+// real published content and has an honest empty state — nothing is invented to fill a gap.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import Intro from "../components/intro/Intro.astro";
-import { queryItems } from "../wix/cms/items";
-import { fetchPosts } from "../wix/blog/posts";
-import { imgAttrs } from "../wix/media";
-import type { CmsItem } from "../wix/cms/types";
-import type { PostSummary } from "../wix/blog/types";
+import StoryCard from "../components/StoryCard.astro";
+import NewsletterForm from "../components/NewsletterForm.astro";
+import { siteContent, liveStories, liveEditions, liveEvents, liveWomen, livePartners, categories } from "../lib/server/content";
+import { getStaff } from "../lib/server/staff";
+import { iso } from "../lib/server/cms";
+import { imgSrc } from "../wix/media";
+import { fetchProducts } from "../wix/storefront/catalog";
+import type { ProductSummary } from "../wix/storefront/types";
 
-let edition: CmsItem | null = null;
-let posts: PostSummary[] = [];
-try {
-  const [eds, feed] = await Promise.all([
-    queryItems("Editions", { sort: [{ field: "publishDate", direction: "desc" }], limit: 1 }),
-    fetchPosts({ limit: 3 }),
-  ]);
-  edition = eds.items[0] ?? null;
-  posts = feed.posts;
-} catch {
-  // Guarded: each section has an honest fallback.
-}
-const editionHref = edition ? `/magazine/${String(edition.slug)}` : "/magazine";
-const cover = edition?.cover ? String(edition.cover) : "/images/edicao-01-capa.webp";
-const pages = edition?.pages ? Number(edition.pages) : null;
-const price = edition?.priceUsd ? Number(edition.priceUsd) : null;
-const flipbook = edition?.flipbookUrl ? String(edition.flipbookUrl) : null;
-const EDITORIAS = ["Saúde", "Educação", "Cultura", "Turismo", "Esporte", "Direitos humanos", "Meio ambiente", "Política", "Economia", "Gastronomia"];
+const previewDraft = Astro.url.searchParams.get("preview") === "draft" && !!(await getStaff());
+const home = await siteContent("home", previewDraft ? "draft" : "published");
+const settings = await siteContent("settings");
+
+const safe = async <T,>(p: Promise<T>, fallback: T): Promise<T> => { try { return await p; } catch (e) { console.error("home section failed", e); return fallback; } };
+const [stories, editions, events, women, partners, cats, products] = await Promise.all([
+  safe(liveStories(), []),
+  safe(liveEditions(), []),
+  safe(liveEvents(), { upcoming: [], past: [] }),
+  safe(liveWomen(), []),
+  safe(livePartners(), []),
+  safe(categories(), []),
+  safe(fetchProducts({ limit: 3 }), [] as ProductSummary[]),
+]);
+const catLabel = (slug: string) => cats.find((c) => c.slug === slug)?.title;
+const edition = editions.find((e) => e.slug === home.featuredEditionSlug) ?? editions.find((e) => e.featured) ?? editions[0];
+const leadStory = stories.find((s) => s.slug === home.featuredStorySlug) ?? stories.find((s) => s.featured) ?? stories[0];
+const moreStories = stories.filter((s) => s !== leadStory).slice(0, 3);
+const editionHref = edition ? `/magazine/${edition.slug}` : "/magazine";
+const cover = edition?.cover ? imgSrc(edition.cover, 900, 1186) : "/images/edicao-01-capa.webp";
+const fmt = (v: any, o: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(new Date(d)) : ""; };
 const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter world", "From Brazil to the world", "Education, sports, culture, community"];
+const sections = (home.sections ?? []).filter((s: any) => s.visible !== false).map((s: any) => s.id);
+const titleWords = String(home.heroTitle || "A Mulher de Aço").split(" ");
+const split = Math.ceil(titleWords.length / 2);
+const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split).join(" ")].filter(Boolean);
 ---
-<SiteLayout bleed description="A Mulher de Aço, revista internacional feita por e sobre mulheres que reconstruíram a vida do outro lado da fronteira.">
+<SiteLayout bleed description={settings.seoDescription}>
   <script is:inline slot="head">
     // the entrance plays once per session (or on demand with #jornada), and never under reduced motion
     try {
@@ -40,164 +52,222 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
   </script>
   <Intro />
 
+  {previewDraft && <div class="home-preview" role="note"><strong>Preview of the draft Home</strong> — visitors still see the published version. <a href="/admin/home">Back to the editor</a></div>}
+
   <div class="home">
-    <!-- OPENING: the sky of the cover, Maria in the light -->
     <section class="hero" aria-labelledby="h-title">
       <div class="hero-sky" aria-hidden="true"></div>
       <div class="hero-sun" aria-hidden="true"></div>
       <span class="hero-horizon" aria-hidden="true"></span>
-      <div class="hero-maria maria" role="img" aria-label="Maria Barile, fundadora, na capa da Edição 01"></div>
+      <div class="hero-maria maria" role="img" aria-label="Maria Barile, founder, on the cover of Edition 01"></div>
       <div class="hero-copy gutter">
-        <p class="eyebrow hero-kicker" data-in>Revista internacional · Edição 01 · Novembro 2026</p>
-        <h1 id="h-title" class="hero-title monument">
-          <span class="mask"><span data-in-line>A Mulher</span></span>
-          <span class="mask"><span data-in-line>de Aço</span></span>
+        <p class="kicker hero-kicker" data-in>{home.heroKicker}</p>
+        <h1 id="h-title" class="hero-title display">
+          {titleLines.map((l) => <span class="mask"><span data-in-line>{l}</span></span>)}
         </h1>
-        <p class="hero-sub" data-in>The Woman of Steel · Beyond Borders, Beyond Limits</p>
-        <p class="hero-lede" data-in>Uma revista feita por e sobre mulheres que reconstruíram a vida do outro lado da fronteira.</p>
+        {home.heroSubtitle && <p class="hero-sub" data-in>{home.heroSubtitle}</p>}
+        {home.heroText && <p class="hero-lede" data-in>{home.heroText}</p>}
         <div class="hero-actions" data-in>
-          <a class="btn btn-gold" href={editionHref}>Ler a Edição 01 <span class="arr" aria-hidden="true">→</span></a>
-          <a class="btn btn-line hero-line-btn" href="/partnerships">Anunciar na revista</a>
+          {home.heroPrimaryLabel && <a class="btn btn-gold" href={home.heroPrimaryHref || editionHref}>{home.heroPrimaryLabel} <span class="arr" aria-hidden="true">→</span></a>}
+          {home.heroSecondaryLabel && <a class="btn btn-line hero-line-btn" href={home.heroSecondaryHref || "/partnerships"}>{home.heroSecondaryLabel}</a>}
         </div>
-        <a class="replay label" href="/#jornada" data-tx="none" data-in>↺ Rever a jornada</a>
+        <a class="replay label" href="/#jornada" data-in>↺ Replay the journey</a>
       </div>
     </section>
 
-    <!-- MISSION -->
-    <section class="mission gutter" aria-labelledby="m-title">
-      <p class="eyebrow">A missão</p>
-      <h2 id="m-title" class="mission-quote" data-words>Nasce da história de uma mulher, mas existe para dar visibilidade às histórias de muitas mulheres.</h2>
-      <p class="label mission-sign">Maria Barile · Fundadora e diretora</p>
-    </section>
+    {home.missionLine && (
+      <section class="mission gutter wrap" aria-label="Our purpose">
+        <p class="kicker">Our purpose</p>
+        <p class="mission-quote display" data-words>{home.missionLine}</p>
+        <a class="link-draw label mission-link" href="/mission-vision">Mission &amp; vision</a>
+      </section>
+    )}
 
-    <!-- EDITION -->
-    <section class="edition gutter" aria-labelledby="e-title">
-      <a class="ed-object" href={editionHref} data-tx="expand" aria-label="Abrir a Edição 01">
-        <span class="ed-light" aria-hidden="true"></span>
-        <img src={cover} alt="Capa da Edição 01 de A Mulher de Aço" width="612" height="807" loading="lazy" decoding="async" data-reveal-img />
-      </a>
-      <div class="ed-copy">
-        <p class="eyebrow" data-reveal>Edição internacional · Novembro 2026</p>
-        <h2 id="e-title" class="sec-title" data-reveal>A primeira edição</h2>
-        <p class="ed-slogan monument" data-reveal>{edition?.slogan ? String(edition.slogan) : "Beyond Borders, Beyond Limits"}</p>
-        <ol class="ed-lines">
-          {COVER_LINES.map((l, i) => (<li data-reveal><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span>{l}</span></li>))}
-        </ol>
-        <dl class="ed-facts" data-reveal>
-          {pages && <div><dt class="label">Páginas</dt><dd>{pages}</dd></div>}
-          {price && <div><dt class="label">Preço</dt><dd>US$ {price}</dd></div>}
-          <div><dt class="label">Idiomas</dt><dd>EN · PT</dd></div>
-        </dl>
-        <div class="ed-actions" data-reveal>
-          {flipbook && <a class="btn btn-royal" href={flipbook} target="_blank" rel="noopener">Folhear a edição <span class="arr" aria-hidden="true">↗</span><span class="sr-only"> (abre em nova aba)</span></a>}
-          <a class="btn btn-line" href="/shop">Comprar</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- EDITORIAS (royal sky) -->
-    <section class="editorias on-blue gutter" aria-labelledby="ed-title">
-      <div class="sec-head">
-        <h2 id="ed-title" class="sec-title" data-reveal>Editorias</h2>
-        <p class="sec-note" data-reveal>Reportagens por tema, escritas a partir da experiência de quem vive entre dois países.</p>
-      </div>
-      <ul class="index">
-        {EDITORIAS.map((name, i) => (
-          <li data-reveal><a href="/blog"><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span class="index-name">{name}</span><span class="index-arr" aria-hidden="true">→</span></a></li>
-        ))}
-      </ul>
-    </section>
-
-    <!-- REPORTING -->
-    <section class="reporting gutter" aria-labelledby="r-title">
-      <div class="sec-head">
-        <h2 id="r-title" class="sec-title" data-reveal>Reportagens</h2>
-        <a class="link-draw label" href="/blog">Todas as reportagens</a>
-      </div>
-      {posts.length === 0
-        ? <p class="sec-note">As primeiras reportagens estão a caminho.</p>
-        : <ul class="cards">
-            {posts.map((p, i) => {
-              const img = imgAttrs(p.coverUrl, "(min-width: 900px) 33vw, 100vw", 0.75);
-              return (
-                <li data-reveal>
-                  <a href={`/blog/${p.slug}`} class="card" data-tx={"src" in img ? "expand" : undefined}>
-                    <span class="card-frame" data-mask>
-                      {"src" in img
-                        ? <img {...img} alt="" />
-                        : <span class="card-empty"><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span class="label">Imagem em breve</span></span>}
-                    </span>
-                    {p.dateLabel && <span class="label card-meta">{p.dateLabel}</span>}
-                    <span class="card-title">{p.title}</span>
-                    {p.excerpt && <span class="card-x">{p.excerpt}</span>}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>}
-    </section>
-
-    <!-- THE POWER OF M (sky with globe) -->
-    <section class="power on-blue gutter" aria-labelledby="p-title">
-      <svg class="power-globe" viewBox="0 0 400 400" aria-hidden="true">
-        <defs>
-          <radialGradient id="pg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#9FD6FF" /><stop offset=".4" stop-color="#3D8DF0" /><stop offset="1" stop-color="#0B2C86" /></radialGradient>
-          <clipPath id="pgc"><circle cx="200" cy="200" r="150" /></clipPath>
-        </defs>
-        <circle cx="200" cy="200" r="150" fill="url(#pg)" />
-        <g clip-path="url(#pgc)" fill="none" stroke="#FFE7A6" stroke-opacity=".4" stroke-width=".8">
-          <ellipse cx="200" cy="200" rx="150" ry="50" /><ellipse cx="200" cy="200" rx="150" ry="100" /><ellipse cx="200" cy="200" rx="50" ry="150" /><ellipse cx="200" cy="200" rx="100" ry="150" />
-        </g>
-        <g fill="none" stroke="#FFD98A" stroke-width="1.6" stroke-linecap="round">
-          <path d="M168 238 C 160 170, 150 140, 150 128" pathLength="1" data-draw /><path d="M168 238 C 200 170, 236 150, 246 140" pathLength="1" data-draw />
-          <path d="M168 238 C 210 220, 250 214, 268 218" pathLength="1" data-draw /><path d="M168 238 C 220 200, 270 170, 300 168" pathLength="1" data-draw />
-        </g>
-        <circle cx="168" cy="238" r="5" fill="#FFF3CF" />
-      </svg>
-      <div class="power-copy">
-        <p class="eyebrow" data-reveal>Capítulo · The Power of M</p>
-        <h2 id="p-title" class="sec-title" data-reveal>Uma mulher forte, um mundo mais luminoso</h2>
-        <p class="sec-note" data-reveal>Liderança sem fronteiras, comunidade e a jornada de quem saiu do Brasil para o mundo.</p>
-        <a class="btn btn-gold" href="/about" data-reveal>Quem somos <span class="arr" aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
-    <!-- PARTNERS -->
-    <section class="partners gutter" aria-labelledby="pt-title">
-      <span class="rule" aria-hidden="true"></span>
-      <div class="pt-grid">
-        <h2 id="pt-title" class="sec-title pt-title" data-reveal>Sua marca diante de mulheres que atravessam fronteiras</h2>
-        <div class="pt-side" data-reveal>
-          <p>Anúncios, patrocínios e parcerias em uma revista bilíngue lida nos Estados Unidos e fora deles.</p>
-          <a class="btn btn-royal" href="/partnerships">Falar com a equipe comercial <span class="arr" aria-hidden="true">→</span></a>
-          <p class="label pt-mail select-all">editorial@amulherdeaco.com</p>
-        </div>
-      </div>
-    </section>
+    {sections.map((id: string) => {
+      if (id === "edition" && edition) return (
+        <section class="edition gutter" aria-labelledby="e-title">
+          <a class="ed-object" href={editionHref} aria-label={`Open ${edition.issueLabel ?? edition.title}`}>
+            <span class="ed-light" aria-hidden="true"></span>
+            <img src={cover} alt={`Cover of ${edition.issueLabel ?? edition.title}`} width="612" height="807" loading="lazy" decoding="async" />
+          </a>
+          <div class="ed-copy">
+            <p class="kicker" data-reveal>{[edition.edition, fmt(edition.publishDate, { month: "long", year: "numeric" })].filter(Boolean).join(" · ")}</p>
+            <h2 id="e-title" class="sec-title display" data-reveal>{edition.issueLabel ?? edition.title}</h2>
+            {edition.slogan && <p class="ed-slogan serif" data-reveal><em>{edition.slogan}</em></p>}
+            {edition.slug === "year-01-edition-01" && (
+              <ol class="ed-lines" aria-label="On the cover">
+                {COVER_LINES.map((l, i) => (<li data-reveal style={`--d:${i * 60}ms`}><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span>{l}</span></li>))}
+              </ol>
+            )}
+            <dl class="ed-facts" data-reveal>
+              {edition.pages && <div><dt class="label">Pages</dt><dd>{edition.pages}</dd></div>}
+              {edition.priceUsd && <div><dt class="label">Price</dt><dd>US$ {edition.priceUsd}</dd></div>}
+            </dl>
+            <div class="ed-actions" data-reveal>
+              <a class="btn btn-gold" href={edition.productSlug ? `/products/${edition.productSlug}` : "/shop"}>Get your copy <span class="arr" aria-hidden="true">→</span></a>
+              <a class="btn btn-line" href={editionHref}>About this edition</a>
+            </div>
+          </div>
+        </section>
+      );
+      if (id === "stories") return (
+        <section class="h-stories gutter wrap section" aria-labelledby="s-title">
+          <div class="sec-head">
+            <div><p class="kicker">The editorial</p><h2 id="s-title" class="sec-title display">Stories</h2></div>
+            <a class="link-draw label" href="/stories">All stories</a>
+          </div>
+          {leadStory ? (
+            <div class="h-st-grid">
+              <div class="h-st-lead"><StoryCard story={leadStory} categoryLabel={catLabel(leadStory.category)} size="lead" /></div>
+              <div class="h-st-more">{moreStories.map((s, i) => <StoryCard story={s} categoryLabel={catLabel(s.category)} delay={i * 90} />)}</div>
+            </div>
+          ) : (
+            <div class="h-empty">
+              <p class="serif h-empty-t">The first stories are being prepared with the women who lived them — nothing is published without their approval.</p>
+              <a class="btn btn-line" href="/share-your-story">Share your story</a>
+            </div>
+          )}
+        </section>
+      );
+      if (id === "women") return (
+        <section class="h-women on-blue section" aria-labelledby="w-title">
+          <div class="gutter wrap">
+            <div class="sec-head">
+              <div><p class="kicker">Editorial pillar</p><h2 id="w-title" class="sec-title display">Women of Steel</h2></div>
+              {women.length > 0 && <a class="link-draw label" href="/women-of-steel">All profiles</a>}
+            </div>
+            {women.length > 0 ? (
+              <ul class="h-w-list">
+                {women.slice(0, 3).map((w, i) => (
+                  <li data-reveal style={`--d:${i * 90}ms`}>
+                    <a href={`/women-of-steel/${w.slug}`} class="h-w">
+                      <span class="frame h-w-frame">{w.photo ? <img src={imgSrc(w.photo, 700, 900)} alt={`Portrait of ${w.name}`} loading="lazy" /> : <span class="plate-type" aria-hidden="true"><span>{w.name}</span></span>}</span>
+                      <span class="h-w-name headline">{w.name}</span>
+                      {w.country && <span class="kicker">{w.country}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div class="h-w-empty">
+                <p class="serif">Profiles of women who rebuilt their lives across borders — published only with their approval. Know a woman whose story should be told?</p>
+                <a class="btn btn-gold" href="/share-your-story?about=someone-else">Nominate a woman <span class="arr" aria-hidden="true">→</span></a>
+              </div>
+            )}
+          </div>
+        </section>
+      );
+      if (id === "events" && events.upcoming.length > 0) return (
+        <section class="h-events gutter wrap section" aria-labelledby="ev-title">
+          <div class="sec-head">
+            <div><p class="kicker">Gatherings</p><h2 id="ev-title" class="sec-title display">Upcoming events</h2></div>
+            <a class="link-draw label" href="/events">All events</a>
+          </div>
+          <ul class="h-ev-list">
+            {events.upcoming.slice(0, 3).map((e) => (
+              <li data-reveal>
+                <a href={`/events/${e.slug}`} class="h-ev">
+                  <span class="h-ev-date"><span class="numeral">{fmt(e.startDate, { day: "2-digit" })}</span><span class="label">{fmt(e.startDate, { month: "short", year: "numeric" })}</span></span>
+                  <span class="h-ev-t headline">{e.title}</span>
+                  <span class="meta">{e.isOnline ? "Online" : [e.city, e.country].filter(Boolean).join(", ") || e.location}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+      if (id === "participate") return (
+        <section class="h-part on-mist section" aria-labelledby="pa-title">
+          <div class="gutter wrap">
+            <p class="kicker">Take part</p>
+            <h2 id="pa-title" class="sec-title display h-part-title">This magazine is written with its readers.</h2>
+            <ul class="h-part-grid">
+              {[
+                { t: "Share your story", d: "Tell us about the path you made far from home.", h: "/share-your-story" },
+                { t: "Nominate a woman", d: "Point us to a woman whose story deserves to be told.", h: "/share-your-story?about=someone-else" },
+                { t: "Become a partner", d: "Advertise, sponsor or collaborate with the magazine.", h: "/partnerships#inquiry" },
+                { t: "Join the community", d: "Letters with new stories, editions and events.", h: "#newsletter" },
+              ].map((c, i) => (
+                <li data-reveal style={`--d:${i * 70}ms`}><a href={c.h} class="h-part-card"><span class="numeral">{String(i + 1).padStart(2, "0")}</span><span class="h-part-t headline">{c.t}</span><span class="h-part-d">{c.d}</span><span class="arr" aria-hidden="true">→</span></a></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+      if (id === "partners") return (
+        <section class="h-partners gutter wrap section" aria-labelledby="pt-title">
+          <span class="rule" aria-hidden="true"></span>
+          <div class="pt-grid">
+            <h2 id="pt-title" class="sec-title display pt-title" data-reveal>Your brand in front of women who cross borders.</h2>
+            <div class="pt-side" data-reveal>
+              <p>Advertising, sponsorship and partnerships in a bilingual magazine read in the United States and beyond.</p>
+              <a class="btn btn-royal" href="/partnerships">Talk to our team <span class="arr" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+          {partners.length > 0 && (
+            <ul class="pt-logos" aria-label="Partners">
+              {partners.slice(0, 8).map((p) => <li>{p.website ? <a href={p.website} target="_blank" rel="noopener">{p.logo ? <img src={imgSrc(p.logo, 320, 160)} alt={p.name} loading="lazy" /> : p.name}</a> : (p.logo ? <img src={imgSrc(p.logo, 320, 160)} alt={p.name} loading="lazy" /> : p.name)}</li>)}
+            </ul>
+          )}
+        </section>
+      );
+      if (id === "shop" && products.length > 0) return (
+        <section class="h-shop on-mist section" aria-labelledby="sh-title">
+          <div class="gutter wrap">
+            <div class="sec-head">
+              <div><p class="kicker">Shop</p><h2 id="sh-title" class="sec-title display">Take the magazine home</h2></div>
+              <a class="link-draw label" href="/shop">Visit the shop</a>
+            </div>
+            <ul class="h-shop-list">
+              {products.map((p) => (
+                <li data-reveal><a href={`/products/${p.slug}`} class="h-prod">
+                  <span class="frame h-prod-frame">{p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" /> : <span class="plate-type" aria-hidden="true"><span>{p.name}</span></span>}</span>
+                  <span class="h-prod-n">{p.name}</span>
+                  <span class="meta">{p.fromPrice ? `From ${p.price}` : p.price !== p.maxPrice ? `${p.price} – ${p.maxPrice}` : p.price}</span>
+                </a></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+      if (id === "newsletter") return (
+        <section class="h-news on-blue section" id="newsletter" aria-labelledby="n-title">
+          <div class="gutter wrap h-news-grid">
+            <div>
+              <p class="kicker">Letters</p>
+              <h2 id="n-title" class="sec-title display">{settings.newsletterTitle}</h2>
+              <p class="h-news-text">{settings.newsletterText}</p>
+            </div>
+            <NewsletterForm source="home" />
+          </div>
+        </section>
+      );
+      return null;
+    })}
   </div>
 </SiteLayout>
 
 <style is:global>
+  .home-preview { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 12px var(--gutter); background: #FFF4D6; color: #5A3A00; font-size: 14px; border-top: 1px solid #F0D58C; }
+  .home-preview a { color: inherit; font-weight: 600; }
   .home section { position: relative; }
-  .sec-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(34px, 4.2vw, 68px); line-height: 1.02; letter-spacing: -.04em; }
-  .sec-note { margin: 0; max-width: 46ch; color: var(--color-muted-foreground); }
-  .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 52px; }
-  .mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+  .sec-title { margin: 8px 0 0; font-size: clamp(38px, 5vw, 76px); line-height: 1; }
+  .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 48px; }
+  .mask { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
   .mask > span { display: block; }
 
   /* OPENING */
   .hero { min-height: 100svh; display: grid; align-items: center; overflow: hidden; color: #fff; padding-top: calc(env(safe-area-inset-top, 0px) + 96px); padding-bottom: 64px; }
   .hero-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #0B2C86 0%, #1C5FDB 42%, #6FB3F5 74%, #FFD58A 100%); }
   .hero-sun { position: absolute; left: 66%; top: 74%; width: 80vmax; height: 80vmax; margin: -40vmax 0 0 -40vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255, 243, 207, .95) 0%, rgba(255, 201, 77, .5) 18%, rgba(255, 201, 77, .1) 42%, rgba(255, 201, 77, 0) 62%); pointer-events: none; }
-  /* the horizon belongs to the landscape: it rises out of the sky to the right of the copy, never through it */
   .hero-horizon { position: absolute; left: 0; right: 0; top: 74%; height: 2px; background: var(--sunlight);
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 62%); mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 62%); }
   .hero-maria { position: absolute; right: 12vw; bottom: 0; height: min(86svh, 720px); width: auto; filter: drop-shadow(0 30px 50px rgba(14, 46, 143, .45)); }
   .hero-copy { position: relative; z-index: 2; display: grid; gap: 20px; max-width: 760px; }
   .hero-kicker { color: #FFE3A0; }
-  .hero-title { margin: 0; font-size: clamp(52px, 7vw, 120px); text-shadow: 0 4px 40px rgba(11, 31, 77, .35); }
-  .hero-sub { margin: 0; font-family: var(--font-monument); letter-spacing: .08em; font-size: clamp(14px, 1.2vw, 18px); color: #FFE3A0; }
-  .hero-lede { margin: 0; max-width: 40ch; font-size: clamp(17px, 1.35vw, 20px); color: #EEF4FF; }
+  .hero-title { margin: 0; font-size: clamp(60px, 8.4vw, 148px); line-height: .92; text-shadow: 0 4px 40px rgba(11, 31, 77, .3); }
+  .hero-sub { margin: 0; font-family: var(--font-display); font-style: italic; font-variation-settings: "opsz" 24, "SOFT" 50; font-size: clamp(18px, 1.6vw, 24px); color: #FFE3A0; }
+  .hero-lede { margin: 0; max-width: 38ch; font-family: var(--font-serif); font-size: clamp(19px, 1.5vw, 22px); line-height: 1.45; color: #EEF4FF; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
   .hero .hero-line-btn { color: #fff; background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .hero .hero-line-btn:hover { background: rgba(255, 255, 255, .14); }
@@ -210,92 +280,124 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
     .hero-copy::before { content: ""; position: absolute; inset: -40px -20px -48px; background: linear-gradient(180deg, rgba(11, 44, 134, 0) 0%, rgba(11, 44, 134, .72) 40%); z-index: -1; }
   }
 
-  /* MISSION */
-  .mission { padding-block: 16vh; display: grid; gap: 30px; background: #fff; }
-  .mission-quote { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(32px, 4.6vw, 76px); line-height: 1.06; letter-spacing: -.04em; max-width: 22ch; color: var(--color-ink); }
+  /* PURPOSE */
+  .mission { padding-block: clamp(96px, 16vh, 180px); display: grid; gap: 28px; }
+  .mission-quote { margin: 0; font-size: clamp(34px, 5vw, 80px); line-height: 1.04; max-width: 20ch; color: var(--color-ink); }
   .mission-quote .w { opacity: .16; transition: opacity 400ms var(--ease-out); }
   .mission-quote .w.on { opacity: 1; }
-  .mission-sign { color: var(--color-muted-foreground); }
+  .mission-link { justify-self: start; color: var(--color-royal); }
 
   /* EDITION */
-  .edition { overflow: hidden; overflow: clip; padding-block: 14vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7vw; align-items: center; background: linear-gradient(180deg, #F6F9FF 0%, #E5EFFF 100%); }
+  .edition { overflow: hidden; overflow: clip; padding-block: clamp(80px, 14vh, 160px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7vw; align-items: center; background: linear-gradient(180deg, #F6F9FF 0%, #E5EFFF 100%); }
   .ed-object { position: relative; justify-self: center; display: block; width: min(100%, calc(min(78svh, 807px) * 612 / 807)); }
   .ed-light { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 201, 77, .45) 0%, rgba(255, 201, 77, 0) 62%); pointer-events: none; }
   .ed-object img { position: relative; display: block; width: 100%; height: auto; box-shadow: 0 40px 80px -30px rgba(11, 31, 77, .55); transition: transform 900ms var(--ease-out), box-shadow 900ms var(--ease-out); }
   .ed-object:hover img { transform: translateY(-8px) rotate(-.6deg); box-shadow: 0 60px 100px -30px rgba(11, 31, 77, .6); }
-  .ed-copy { display: grid; gap: 20px; }
-  .ed-slogan { margin: 0; font-size: clamp(18px, 1.6vw, 24px); color: var(--color-gold-ink); }
+  .ed-copy { display: grid; gap: 18px; }
+  .ed-slogan { margin: 0; font-size: clamp(20px, 1.8vw, 26px); color: var(--color-gold-ink); }
   .ed-lines { list-style: none; margin: 6px 0; padding: 0; border-top: 1px solid var(--color-border); }
   .ed-lines li { display: grid; grid-template-columns: 48px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--color-border); }
-  .ed-lines .numeral { color: var(--color-gold-ink); }
+  .ed-lines .numeral { color: var(--color-gold-ink); font-size: 20px; }
   .ed-facts { display: flex; flex-wrap: wrap; gap: 36px; margin: 0; }
   .ed-facts dt { color: var(--color-muted-foreground); }
-  .ed-facts dd { margin: 4px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; }
+  .ed-facts dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 30px; }
   .ed-actions { display: flex; flex-wrap: wrap; gap: 12px; }
   @media (max-width: 900px) { .edition { grid-template-columns: 1fr; } .ed-object { width: min(76vw, 420px); } }
 
-  /* EDITORIAS */
-  .editorias { padding-block: 14vh; }
-  .index { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5vw; border-top: 1px solid var(--color-border); }
-  .index li { border-bottom: 1px solid var(--color-border); }
-  .index a { position: relative; display: grid; grid-template-columns: 56px 1fr auto; align-items: baseline; gap: 16px; padding: 22px 0; text-decoration: none; }
-  .index a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--sunlight); transform: scaleX(0); transform-origin: left; transition: transform var(--t-cine) var(--ease-out); }
-  .index a:hover::after, .index a:focus-visible::after { transform: scaleX(1); }
-  .index .numeral { color: var(--color-gold-on-blue); font-size: 18px; }
-  .index-name { font-family: var(--font-display); font-weight: 500; font-size: clamp(24px, 2.4vw, 40px); letter-spacing: -.03em; transition: transform var(--t-std) var(--ease-out); }
-  .index a:hover .index-name, .index a:focus-visible .index-name { transform: translateX(12px); }
-  .index-arr { color: var(--color-gold-on-blue); opacity: 0; transform: translateX(-10px); transition: opacity var(--t-std) var(--ease-out), transform var(--t-std) var(--ease-out); }
-  .index a:hover .index-arr, .index a:focus-visible .index-arr { opacity: 1; transform: none; }
-  @media (max-width: 760px) { .index { grid-template-columns: 1fr; } .sec-head { flex-direction: column; align-items: flex-start; } }
+  /* STORIES */
+  .h-st-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 56px; }
+  .h-st-more { display: grid; gap: 40px; align-content: start; }
+  .h-st-more .story-card { grid-template-columns: 140px 1fr; column-gap: 20px; }
+  .h-st-more .story-card .frame { grid-row: 1 / span 4; aspect-ratio: 4 / 5; }
+  .h-st-more .story-card h3 { font-size: 22px; }
+  .h-empty { display: grid; gap: 22px; justify-items: start; max-width: 720px; }
+  .h-empty-t { margin: 0; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.35; color: var(--color-ink); }
+  @media (max-width: 960px) { .h-st-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .h-st-more .story-card { grid-template-columns: 96px 1fr; } }
 
-  /* REPORTING */
-  .reporting { padding-block: 14vh; background: #fff; }
-  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-  .card { display: grid; gap: 14px; text-decoration: none; color: inherit; }
-  .card-frame { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; background: var(--color-secondary); }
-  .card-frame img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease-out); }
-  .card:hover .card-frame img { transform: scale(1.05); }
-  .card-empty { position: absolute; inset: 0; display: grid; align-content: space-between; padding: 22px; color: #fff; background: radial-gradient(120% 90% at 80% 0%, #3C7CF0 0%, #1748C9 50%, #0E2E8F 100%); }
-  .card-empty .numeral { font-size: 56px; color: #FFD98A; transition: transform var(--t-cine) var(--ease-out); }
-  .card:hover .card-empty .numeral { transform: translateY(-6px); }
-  .card-meta { color: var(--color-gold-ink); }
-  .card-title { font-family: var(--font-display); font-weight: 600; font-size: 23px; line-height: 1.2; letter-spacing: -.02em; background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; transition: background-size var(--t-cine) var(--ease-out); }
-  .card:hover .card-title { background-size: 100% 2px; }
-  .card-x { color: var(--color-muted-foreground); }
-  @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } .card-frame { aspect-ratio: 16 / 10; } }
+  /* WOMEN OF STEEL */
+  .h-w-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .h-w { display: grid; gap: 12px; text-decoration: none; }
+  .h-w-frame { aspect-ratio: 4 / 5; border-radius: 2px; }
+  .h-w-name { font-size: 28px; }
+  .h-w-empty { display: grid; gap: 24px; justify-items: start; max-width: 720px; }
+  .h-w-empty p { margin: 0; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.35; }
+  @media (max-width: 860px) { .h-w-list { grid-template-columns: 1fr; } }
 
-  /* POWER OF M */
-  .power { padding-block: 14vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6vw; align-items: center; overflow: hidden; }
-  .power-globe { width: 100%; max-width: 520px; justify-self: center; overflow: visible; filter: drop-shadow(0 0 60px rgba(255, 231, 166, .25)); }
-  .power-globe [data-draw] { stroke-dasharray: 1; stroke-dashoffset: 0; }
-  .power-copy { display: grid; gap: 22px; justify-items: start; }
-  @media (max-width: 900px) { .power { grid-template-columns: 1fr; } .power-globe { max-width: 300px; } }
+  /* EVENTS */
+  .h-ev-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+  .h-ev { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 24px 0; border-bottom: 1px solid var(--color-border); text-decoration: none; }
+  .h-ev-date { display: grid; gap: 4px; }
+  .h-ev-date .numeral { font-size: 48px; color: var(--color-royal); }
+  .h-ev-t { font-size: clamp(22px, 2.4vw, 34px); }
+  .h-ev:hover .h-ev-t { color: var(--color-royal); }
+  @media (max-width: 700px) { .h-ev { grid-template-columns: 80px 1fr; } .h-ev .meta { grid-column: 2; } }
+
+  /* TAKE PART */
+  .h-part-title { max-width: 16ch; margin-bottom: 48px; }
+  .h-part-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--color-border); }
+  .h-part-card { position: relative; display: grid; gap: 14px; align-content: start; min-height: 260px; padding: 28px 24px 28px 0; text-decoration: none; border-bottom: 1px solid var(--color-border); }
+  .h-part-grid li + li .h-part-card { padding-left: 24px; border-left: 1px solid var(--color-border); }
+  .h-part-card .numeral { font-size: 22px; color: var(--color-gold-ink); }
+  .h-part-t { font-size: 28px; transition: color var(--t-std) var(--ease-out); }
+  .h-part-d { color: var(--color-muted-foreground); }
+  .h-part-card .arr { margin-top: auto; color: var(--color-royal); transition: transform var(--t-std) var(--ease-out); }
+  .h-part-card:hover .h-part-t { color: var(--color-royal); }
+  .h-part-card:hover .arr { transform: translateX(6px); }
+  @media (max-width: 960px) { .h-part-grid { grid-template-columns: 1fr 1fr; } .h-part-grid li:nth-child(3) .h-part-card { padding-left: 0; border-left: 0; } }
+  @media (max-width: 560px) { .h-part-grid { grid-template-columns: 1fr; } .h-part-grid li .h-part-card { padding-left: 0 !important; border-left: 0 !important; min-height: 0; } }
 
   /* PARTNERS */
-  .partners { padding-block: 0 14vh; background: var(--color-sky-white); }
-  .partners .rule { margin-bottom: 12vh; }
+  .h-partners .rule { margin-bottom: 72px; }
   .pt-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6vw; align-items: end; }
   .pt-title { max-width: 16ch; }
   .pt-side { display: grid; gap: 22px; justify-items: start; }
-  .pt-side p { margin: 0; color: var(--color-muted-foreground); }
-  .pt-mail { color: var(--color-gold-ink); }
+  .pt-side p { margin: 0; color: var(--color-muted-foreground); font-family: var(--font-serif); font-size: 19px; }
+  .pt-logos { list-style: none; margin: 56px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: center; }
+  .pt-logos img { max-height: 56px; width: auto; filter: grayscale(1); opacity: .8; transition: filter var(--t-std), opacity var(--t-std); }
+  .pt-logos a:hover img { filter: none; opacity: 1; }
   @media (max-width: 900px) { .pt-grid { grid-template-columns: 1fr; } }
+
+  /* SHOP */
+  .h-shop-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .h-prod { display: grid; gap: 10px; text-decoration: none; }
+  .h-prod-frame { aspect-ratio: 4 / 5; border-radius: 2px; background: #fff; }
+  .h-prod-frame img { object-fit: contain !important; }
+  .h-prod-n { font-family: var(--font-display); font-variation-settings: "opsz" 28, "SOFT" 50; font-size: 22px; line-height: 1.2; }
+  @media (max-width: 860px) { .h-shop-list { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .h-shop-list { grid-template-columns: 1fr; } }
+
+  /* NEWSLETTER */
+  .h-news-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 6vw; align-items: end; }
+  .h-news-text { margin: 18px 0 0; color: #DCE8FF; font-family: var(--font-serif); font-size: 20px; max-width: 36ch; }
+  @media (max-width: 900px) { .h-news-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .sec-head { flex-direction: column; align-items: flex-start; } }
 </style>
 
 <script>
   import "../scripts/intro";
+
+  // "Replay the journey" points at /#jornada on this same page: a hash change alone doesn't reload,
+  // so the entrance would never come back. Reload into it explicitly.
+  const replay = () => { try { sessionStorage.removeItem("mda-intro-done"); } catch {} location.reload(); };
+  document.querySelectorAll<HTMLAnchorElement>("a.replay").forEach((a) =>
+    a.addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "/#jornada"); replay(); }),
+  );
+  addEventListener("hashchange", () => { if (location.hash === "#jornada") replay(); });
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // mission words: one readable heading; spans carry only opacity
+  // purpose words: one readable sentence; spans carry only opacity
   const quote = document.querySelector<HTMLElement>("[data-words]");
   const words: HTMLElement[] = [];
   if (quote) {
     const text = (quote.textContent ?? "").trim();
-    quote.setAttribute("aria-label", text);
     quote.textContent = "";
+    const said = document.createElement("span");
+    said.className = "sr-only"; said.textContent = text; // the sentence, read once; the word spans are visual only
+    quote.appendChild(said);
     text.split(/\s+/).forEach((w, i, all) => {
       const s = document.createElement("span");
       s.className = "w"; s.textContent = w; s.setAttribute("aria-hidden", "true");
@@ -310,13 +412,14 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
   } else {
     gsap.registerPlugin(ScrollTrigger);
     gsap.ticker.lagSmoothing(0);
-
     // the opening plays when the portal is first seen: after the entrance, or at once
     const opening = () => {
       gsap.timeline({ defaults: { ease: "expo.out" } })
         .fromTo(".hero-horizon", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "power3.inOut" }, 0)
         .fromTo(".hero-sun", { yPercent: 18, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 2 }, 0.1)
-        .fromTo(".hero-maria", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 1.8 }, 0.35)
+        // starts at .01 rather than 0: identical to the eye, but the portrait counts as painted from the
+        // first frame, so the largest contentful paint is not delayed by the fade
+        .fromTo(".hero-maria", { y: 60, opacity: 0.01 }, { y: 0, opacity: 1, duration: 1.8 }, 0.35)
         .fromTo("[data-in-line]", { yPercent: 110 }, { yPercent: 0, duration: 1.2, stagger: 0.1 }, 0.4)
         .fromTo(".hero [data-in]", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.07 }, 0.7);
     };
@@ -327,22 +430,11 @@ const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter w
     } else {
       opening();
     }
-
     if (quote) {
       ScrollTrigger.create({
         trigger: quote, start: "top 80%", end: "bottom 45%", scrub: true,
         onUpdate: (s) => { const n = Math.round(s.progress * words.length); words.forEach((w, i) => w.classList.toggle("on", i < n)); },
       });
     }
-    gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-      gsap.from(el, { y: 32, autoAlpha: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
-    });
-    gsap.utils.toArray<HTMLElement>("[data-mask]").forEach((el) => {
-      gsap.fromTo(el, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.3, ease: "power4.inOut", scrollTrigger: { trigger: el, start: "top 85%", once: true } });
-    });
-    // the edition rises into its light (no zoom on the photograph)
-    gsap.fromTo("[data-reveal-img]", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 1.4, ease: "expo.out", scrollTrigger: { trigger: ".ed-object", start: "top 80%", once: true } });
-    // the routes of the Power of M draw as the chapter arrives
-    gsap.fromTo(".power-globe [data-draw]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.6, stagger: 0.15, ease: "power2.out", scrollTrigger: { trigger: ".power", start: "top 70%", once: true } });
   }
 </script>

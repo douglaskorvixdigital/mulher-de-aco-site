@@ -44,7 +44,7 @@ if (!category) {
   return new Response(null, { status: 404 });
 }
 ---
-<SiteLayout title={category.name}>
+<SiteLayout legacy title={category.name}>
   <SEO.Tags seoTagsServiceConfig={seoTagsServiceConfig} slot="seo-tags" />
   <nav aria-label="Breadcrumb" class="mb-4 text-sm text-muted-foreground">
     <a href="/shop" class="text-muted-foreground">Shop</a>

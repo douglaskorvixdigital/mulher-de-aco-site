@@ -1,0 +1,59 @@
+---
+// Admin sign-in. Authentication is Wix's own member login (/api/auth/login); no password is ever
+// handled by this site. After signing in, access is granted only to members listed in PortalStaff.
+import "../../styles/global.css";
+import { currentMember, getStaff } from "../../lib/server/staff";
+import { adminHeaders } from "../../lib/server/gate";
+
+adminHeaders(Astro);
+
+const next = (Astro.url.searchParams.get("next") ?? "/admin/dashboard").replace(/^(?!\/(?!\/)).*/, "/admin/dashboard");
+const staff = await getStaff();
+if (staff) return Astro.redirect(next);
+const member = await currentMember();
+const loginHref = `/api/auth/login?returnToUrl=${encodeURIComponent("/admin/login?next=" + next)}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Admin sign-in · A Mulher de Aço</title>
+  </head>
+  <body class="lg">
+    <main class="lg-card">
+      <a href="/" class="lg-brand">A Mulher <em>de Aço</em></a>
+      <p class="kicker">Editorial administration</p>
+      {member ? (
+        <>
+          <h1 class="lg-h">This account has no admin access.</h1>
+          <p>You're signed in as <strong>{member.email || member.name}</strong>, which isn't on the editorial team's list.</p>
+          <p class="lg-muted">If you should have access, ask an administrator to add this email in <em>Staff &amp; roles</em>.</p>
+          <div class="lg-a"><button class="btn btn-line" type="button" data-logout>Sign out</button><a class="btn btn-quiet" href="/">Back to the site</a></div>
+        </>
+      ) : (
+        <>
+          <h1 class="lg-h">Sign in to manage the magazine.</h1>
+          <p class="lg-muted">You'll sign in on Wix's secure page and come straight back here.</p>
+          <div class="lg-a"><a class="btn btn-royal" href={loginHref}>Sign in <span class="arr" aria-hidden="true">→</span></a><a class="btn btn-quiet" href="/">Back to the site</a></div>
+        </>
+      )}
+    </main>
+    <style>
+      .lg { min-height: 100svh; display: grid; place-items: center; padding: 24px; background: radial-gradient(120% 90% at 80% 0%, #3C7CF0 0%, #1748C9 48%, #0E2E8F 100%); }
+      .lg-card { width: min(100%, 520px); display: grid; gap: 14px; padding: clamp(24px, 5vw, 48px); background: #fff; border-radius: 10px; box-shadow: 0 40px 80px -30px rgba(0, 10, 50, .6); }
+      .lg-brand { font-family: var(--font-display); font-variation-settings: "opsz" 28, "SOFT" 50; font-size: 24px; font-weight: 600; text-decoration: none; color: var(--color-ink); }
+      .lg-brand em { font-weight: 400; }
+      .lg-h { margin: 0; font-size: clamp(28px, 4vw, 38px); line-height: 1.1; }
+      .lg-card p { margin: 0; }
+      .lg-muted { color: var(--color-muted-foreground); }
+      .lg-a { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    </style>
+    <script>
+      document.querySelector("[data-logout]")?.addEventListener("click", async () => {
+        try { await fetch("/api/auth/logout", { method: "POST" }); } finally { location.reload(); }
+      });
+    </script>
+  </body>
+</html>

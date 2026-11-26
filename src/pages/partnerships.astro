@@ -1,26 +1,85 @@
 ---
-// Parcerias e anúncios — the Wix form schema is fetched SERVER-SIDE so the first paint has the fields.
+// Partnerships & advertising — the primary conversion for businesses: what we offer, who we
+// already work with (only real, published partners), and the inquiry form (Wix Forms).
 import SiteLayout from "../layouts/SiteLayout.astro";
 import WixFormView from "../components/forms/WixFormView";
 import { getForm } from "../wix/forms/forms";
 import type { FormDto } from "../wix/forms/types";
+import { livePartners, siteContent } from "../lib/server/content";
+import { imgSrc } from "../wix/media";
 
 const FORM_ID = "aa37df77-7ac8-4cd0-9b88-fc8ac5b7bdd1";
 let form: FormDto | null = null;
-try {
-  form = await getForm(FORM_ID);
-} catch {
-  // Guarded: the island loads the schema itself and shows the real error if it fails again.
-}
+try { form = await getForm(FORM_ID); } catch { /* the island shows the real error */ }
+const partners = await livePartners().catch(() => []);
+const settings = await siteContent("settings");
+const WAYS = [
+  { t: "Advertising", d: "Your brand in the printed and digital editions of an international, bilingual magazine." },
+  { t: "Sponsorship", d: "Support an edition, a series of stories or an event of the magazine." },
+  { t: "Collaboration", d: "Editorial and community projects with organisations that serve women across borders." },
+];
 ---
-<SiteLayout title="Anuncie na revista ou seja parceiro" description="Fale com mulheres imigrantes nos Estados Unidos e fora deles por meio de uma revista trimestral, bilíngue e internacional. Conte sobre sua marca e nossa equipe entra em contato">
-  <div class="grid gap-12 lg:grid-cols-[2fr_3fr]">
-    <div>
-      <p class="eyebrow">Parcerias e anúncios</p>
-      <h1 class="mb-6 font-[family-name:var(--font-display)] text-[clamp(40px,5.4vw,88px)] font-medium leading-none tracking-[-.045em]">Anuncie na revista ou seja parceiro</h1>
-      <p class="max-w-md text-muted-foreground">Fale com mulheres imigrantes nos Estados Unidos e fora deles por meio de uma revista trimestral, bilíngue e internacional. Conte sobre sua marca e nossa equipe entra em contato</p>
-      <p class="mt-8 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">[Texto provisório] O mídia kit e a tabela de anúncios serão publicados aqui após aprovação.</p>
+<SiteLayout title="Partnerships & advertising" description="Advertise in A Mulher de Aço, sponsor an edition or an event, or collaborate with the magazine.">
+  <header class="page-head gutter wrap">
+    <p class="kicker">Partnerships & advertising</p>
+    <h1 class="display">Reach women who cross borders.</h1>
+    <p class="dek">An international, bilingual magazine read by women who rebuilt their lives far from home — and by the communities around them.</p>
+  </header>
+
+  <section class="gutter wrap section-tight" aria-labelledby="pt-ways">
+    <h2 id="pt-ways" class="sr-only">Ways to work with us</h2>
+    <ul class="pt-ways">
+      {WAYS.map((w, i) => <li data-reveal style={`--d:${i * 80}ms`}><span class="numeral">{String(i + 1).padStart(2, "0")}</span><h3 class="headline">{w.t}</h3><p>{w.d}</p></li>)}
+    </ul>
+    <p class="meta pt-kit">Rates and the media kit are shared on request — tell us what you have in mind below.</p>
+  </section>
+
+  {partners.length > 0 && (
+    <section class="on-mist" aria-labelledby="pt-who">
+      <div class="gutter wrap section-tight">
+        <p class="kicker">Partners</p>
+        <h2 id="pt-who" class="headline pt-h2">With us</h2>
+        <ul class="pt-list">
+          {partners.map((p) => (
+            <li>
+              {p.logo ? <img src={imgSrc(p.logo, 360, 180)} alt={p.name} loading="lazy" /> : <span class="headline">{p.name}</span>}
+              {p.description && <p>{p.description}</p>}
+              {p.website && <a class="link" href={p.website} target="_blank" rel="noopener">Visit {p.name}</a>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="gutter wrap section pt-form" id="inquiry" aria-labelledby="pt-inq">
+    <div class="pt-form-intro">
+      <p class="kicker">Inquiry</p>
+      <h2 id="pt-inq" class="display pt-form-t">Tell us about your brand.</h2>
+      <p class="dek">We reply to every inquiry personally.</p>
+      <p class="meta">Prefer email? <a class="link" href={`mailto:${settings.editorialEmail}`}>{settings.editorialEmail}</a></p>
     </div>
-    <WixFormView client:load formId={FORM_ID} initialForm={form ?? undefined} submitLabel="Enviar pedido" />
-  </div>
+    <div class="pt-form-box">
+      <WixFormView client:load formId={FORM_ID} initialForm={form ?? undefined} submitLabel="Send inquiry" />
+    </div>
+  </section>
 </SiteLayout>
+
+<style>
+  .pt-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--color-border); }
+  .pt-ways li { padding: 28px 28px 28px 0; border-bottom: 1px solid var(--color-border); }
+  .pt-ways li + li { padding-left: 28px; border-left: 1px solid var(--color-border); }
+  .pt-ways .numeral { font-size: 22px; color: var(--color-gold-ink); }
+  .pt-ways h3 { font-size: 32px; margin: 14px 0 10px; }
+  .pt-ways p { margin: 0; color: var(--color-muted-foreground); font-family: var(--font-serif); font-size: 18px; line-height: 1.5; }
+  .pt-kit { margin-top: 20px; }
+  .pt-h2 { font-size: clamp(28px, 3vw, 40px); margin: 10px 0 28px; }
+  .pt-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .pt-list img { max-height: 64px; width: auto; }
+  .pt-list p { color: var(--color-muted-foreground); }
+  .pt-form { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 6vw; scroll-margin-top: 90px; }
+  .pt-form-intro { display: grid; gap: 16px; align-content: start; }
+  .pt-form-t { margin: 0; font-size: clamp(40px, 5vw, 76px); }
+  .pt-form-box { padding: clamp(20px, 3vw, 40px); background: var(--color-mist); border-radius: 6px; }
+  @media (max-width: 900px) { .pt-ways, .pt-list, .pt-form { grid-template-columns: 1fr; } .pt-ways li + li { padding-left: 0; border-left: 0; } }
+</style>

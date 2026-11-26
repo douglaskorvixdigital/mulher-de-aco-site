@@ -10,14 +10,18 @@
 //                    onto the magazine and its purpose.
 // Drawn for this site in SVG/CSS; the only photograph is the cover of Edition 01.
 const SCENES = [
-  { id: 1, label: "A mulher", next: "Começar a jornada", kicker: "A Mulher de Aço · The Woman of Steel", title: ["Toda jornada", "começa com uma mulher"], text: "Uma revista internacional feita por e sobre mulheres que reconstruíram a vida do outro lado da fronteira." },
-  { id: 2, label: "A jornada", next: "Seguir", kicker: "Beyond Borders, Beyond Limits", title: ["Atravessar", "fronteiras"], text: "Cada travessia carrega uma história de recomeço, trabalho e coragem longe de casa." },
-  { id: 3, label: "Conexão", next: "Chegar", kicker: "From Brazil to the world", title: ["Do Brasil", "para o mundo"], text: "Mulheres de diferentes origens e países, ligadas por histórias que merecem ser contadas." },
-  { id: 4, label: "Destino", next: "", kicker: "Edição 01 · Novembro 2026", title: ["Muitas", "histórias"], text: "Nasce da história de uma mulher, mas existe para dar visibilidade às histórias de muitas mulheres." },
+  { id: 1, label: "The woman", next: "Begin the journey", kicker: "A Mulher de Aço · The Woman of Steel", title: ["Every journey", "begins with a woman"], text: "An international magazine made by and about women who rebuilt their lives on the other side of the border." },
+  { id: 2, label: "The journey", next: "Continue", kicker: "Beyond Borders, Beyond Limits", title: ["Crossing", "borders"], text: "Every crossing carries a story of new beginnings, work and courage far from home." },
+  { id: 3, label: "Connection", next: "Arrive", kicker: "From Brazil to the world", title: ["From Brazil", "to the world"], text: "Women of different origins and countries, connected by stories that deserve to be told." },
+  { id: 4, label: "Destination", next: "", kicker: "Edition 01 · November 2026", title: ["Many", "stories"], text: "Born from one woman's story, it exists to give visibility to the stories of many women." },
 ];
+// The approved intro keeps the typography it was approved with (Cinzel + Epilogue), scoped here so
+// the portal's editorial type system never changes it.
+import "@fontsource-variable/cinzel/wght.css";
+import "@fontsource-variable/epilogue/wght.css";
 const ARC_FLAGS = ["ar", "mx", "us", "ca", "br", "pt", "es", "fr", "it", "de", "ng", "jp"];
 ---
-<section id="intro" class="intro" aria-label="Introdução: a jornada A Mulher de Aço" data-scene="1">
+<section id="intro" class="intro" aria-label="Introduction: the A Mulher de Aço journey" data-scene="1">
   <div class="stage" aria-hidden="true">
     <div class="sky"></div>
     <div class="rays"></div>
@@ -157,28 +161,30 @@ const ARC_FLAGS = ["ar", "mx", "us", "ca", "br", "pt", "es", "fr", "it", "de", "
         <p class="kicker"><span class="kicker-rule" aria-hidden="true"></span>{s.kicker}</p>
         <h2 class="scene-title monument">{s.title.map((line) => <span class="ln"><span>{line}</span></span>)}</h2>
         <p class="scene-text">{s.text}</p>
-        {s.id === 4 && <button type="button" class="btn btn-gold enter" data-enter>Entrar no portal <span class="arr" aria-hidden="true">→</span></button>}
+        {s.id === 4 && <button type="button" class="btn btn-gold enter" data-enter>Enter the portal <span class="arr" aria-hidden="true">→</span></button>}
       </div>
     ))}
   </div>
 
   <div class="controls">
-    <ol class="progress" aria-label="Progresso da jornada">
+    <ol class="progress" aria-label="Journey progress">
       {SCENES.map((s) => (
-        <li><button type="button" data-goto={s.id} aria-label={`Cena ${s.id}: ${s.label}`} aria-current={s.id === 1 ? "step" : undefined}><span class="pn">{String(s.id).padStart(2, "0")}</span><span class="bar"><i></i></span><span class="pl">{s.label}</span></button></li>
+        <li><button type="button" data-goto={s.id} aria-label={`Scene ${s.id}: ${s.label}`} aria-current={s.id === 1 ? "step" : undefined}><span class="pn">{String(s.id).padStart(2, "0")}</span><span class="bar"><i></i></span><span class="pl">{s.label}</span></button></li>
       ))}
     </ol>
     <div class="nav-btns">
-      <button type="button" class="round prev" data-prev aria-label="Cena anterior" disabled><span aria-hidden="true">←</span></button>
+      <button type="button" class="round prev" data-prev aria-label="Previous scene" disabled><span aria-hidden="true">←</span></button>
       <button type="button" class="next-btn" data-next data-labels={JSON.stringify(SCENES.map((s) => s.next))}><span class="next-label">{SCENES[0].next}</span><span class="next-arr" aria-hidden="true">→</span></button>
     </div>
   </div>
-  <button type="button" class="skip-intro" data-skip>Pular introdução</button>
+  <button type="button" class="skip-intro" data-skip>Skip intro</button>
   <div class="loader" aria-hidden="true"><span></span></div>
 </section>
 
 <style is:global>
   html.intro-on { overflow: hidden; }
+  .intro { --font-monument: 'Cinzel Variable', 'Trajan Pro', serif; --font-display: 'Epilogue Variable', system-ui, sans-serif; --font-sans: 'Epilogue Variable', system-ui, sans-serif; font-family: var(--font-sans); }
+  .intro .monument { font-family: var(--font-monument); font-weight: 500; font-variation-settings: normal; letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
   .intro { position: fixed; inset: 0; z-index: 70; overflow: hidden; overflow: clip; color: #fff; background: #0E3FB8; isolation: isolate; }
   html:not(.intro-on) .intro { display: none; }
   .stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
@@ -263,7 +269,7 @@ const ARC_FLAGS = ["ar", "mx", "us", "ca", "br", "pt", "es", "fr", "it", "de", "
   /* copy: the text belongs to the left third, under its own shade */
   .copy { position: absolute; left: max(var(--gutter), env(safe-area-inset-left, 0px)); top: 0; bottom: 0; width: min(38vw, 560px); display: grid; align-items: center; z-index: 2; pointer-events: none; }
   .scene-copy { display: grid; gap: 20px; pointer-events: auto; }
-  .kicker { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #FFE3A0; }
+  .intro .kicker { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #FFE3A0; }
   .kicker-rule { width: 44px; height: 1px; background: var(--sunlight); }
   .scene-title { margin: 0; font-size: clamp(30px, 3.7vw, 60px); font-weight: 500; letter-spacing: .05em; line-height: 1.08; text-shadow: 0 2px 30px rgba(6, 22, 70, .35); }
   .scene-title .ln { display: block; overflow: hidden; padding-bottom: .08em; }

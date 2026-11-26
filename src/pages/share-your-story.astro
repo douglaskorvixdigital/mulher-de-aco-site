@@ -1,26 +1,52 @@
 ---
-// Envie sua história — the Wix form schema is fetched SERVER-SIDE so the first paint has the fields.
+// Share your story / nominate a woman — one Wix form ("Share Your Story"), whose "This story is
+// about" field records whether it is the sender's own story or another woman's. Submissions are
+// stored by Wix Forms and reviewed in /admin/submissions; nothing is published automatically.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import WixFormView from "../components/forms/WixFormView";
 import { getForm } from "../wix/forms/forms";
 import type { FormDto } from "../wix/forms/types";
 
 const FORM_ID = "6d9763ea-3500-4e0b-9613-4b27414b57b2";
+const nominate = Astro.url.searchParams.get("about") === "someone-else";
 let form: FormDto | null = null;
-try {
-  form = await getForm(FORM_ID);
-} catch {
-  // Guarded: the island loads the schema itself and shows the real error if it fails again.
-}
+try { form = await getForm(FORM_ID); } catch { /* the island loads the schema itself and shows the real error */ }
+const title = nominate ? "Nominate a woman" : "Share your story";
 ---
-<SiteLayout title="Conte a história de uma mulher de aço" description="A sua história ou a de outra mulher imigrante. A redação lê cada envio, e nada é publicado sem aprovação">
-  <div class="grid gap-12 lg:grid-cols-[2fr_3fr]">
-    <div>
-      <p class="eyebrow">Envie sua história</p>
-      <h1 class="mb-6 font-[family-name:var(--font-display)] text-[clamp(40px,5.4vw,88px)] font-medium leading-none tracking-[-.045em]">Conte a história de uma mulher de aço</h1>
-      <p class="max-w-md text-muted-foreground">A sua história ou a de outra mulher imigrante. A redação lê cada envio, e nada é publicado sem aprovação</p>
-      
+<SiteLayout title={title} description="Tell us your story, or the story of a woman who rebuilt her life across borders. Our editorial team reads every submission; nothing is published without approval.">
+  <header class="page-head gutter wrap">
+    <p class="kicker">{nominate ? "Nominate" : "Take part"}</p>
+    <h1 class="display">{nominate ? "Tell us about a Woman of Steel" : "Tell us your story"}</h1>
+    <p class="dek">{nominate ? "Point us to a woman whose path across borders deserves to be told. Choose “another woman” where the form asks who the story is about." : "The path you made far from home — the work, the courage, the people who helped. In your own words, in the language you prefer."}</p>
+  </header>
+  <div class="gutter wrap sy">
+    <div class="sy-intro">
+      <nav class="sy-switch" aria-label="Who is the story about?">
+        <a class="pill" href="/share-your-story" aria-current={!nominate ? "true" : undefined}>My own story</a>
+        <a class="pill" href="/share-your-story?about=someone-else" aria-current={nominate ? "true" : undefined}>Another woman</a>
+      </nav>
+      <ol class="sy-steps" aria-label="What happens next">
+        <li><span class="numeral">01</span><span><strong>We read every submission.</strong> Only our editorial team sees it.</span></li>
+        <li><span class="numeral">02</span><span><strong>We get in touch</strong> to listen, ask and clarify — before anything is written.</span></li>
+        <li><span class="numeral">03</span><span><strong>Nothing is published without approval</strong> from the woman whose story it is.</span></li>
+      </ol>
+      <p class="meta">How we handle what you send: <a class="link" href="/privacy">privacy notice</a>.</p>
     </div>
-    <WixFormView client:load formId={FORM_ID} initialForm={form ?? undefined} submitLabel="Enviar história" />
+    <div class="sy-form">
+      <WixFormView client:load formId={FORM_ID} initialForm={form ?? undefined} submitLabel={nominate ? "Send nomination" : "Send my story"} />
+    </div>
   </div>
+  <div class="section-tight"></div>
 </SiteLayout>
+
+<style>
+  .sy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 6vw; padding-top: clamp(40px, 6vw, 72px); }
+  .sy-intro { display: grid; gap: 20px; align-content: start; }
+  .sy-title { margin: 0; font-size: clamp(44px, 5.6vw, 88px); }
+  .sy-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sy-steps { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--color-border); }
+  .sy-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--color-border); }
+  .sy-steps .numeral { color: var(--color-gold-ink); font-size: 20px; }
+  .sy-form { align-self: start; padding: clamp(20px, 3vw, 40px); background: var(--color-mist); border-radius: 6px; }
+  @media (max-width: 900px) { .sy { grid-template-columns: 1fr; } }
+</style>

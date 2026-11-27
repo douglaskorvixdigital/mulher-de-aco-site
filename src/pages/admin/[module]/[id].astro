@@ -5,6 +5,7 @@ import { gate } from "../../../lib/server/gate";
 import { get, iso } from "../../../lib/server/cms";
 import { categories } from "../../../lib/server/content";
 import { MODULES } from "../../../lib/modules";
+import { safeReturn } from "../../../lib/validate";
 import { imgSrc } from "../../../wix/media";
 
 const m = MODULES[Astro.params.module ?? ""];
@@ -30,8 +31,13 @@ if (raw) {
   }
 }
 const cats = (await categories().catch(() => [])).map((c) => ({ value: c.slug, label: c.title }));
+// Where "Add new …" / "Edit" on the public site came from. Only same-site paths: never "//host" or a scheme.
+const returnTo = safeReturn(Astro.url.searchParams.get("return"));
 ---
 <AdminLayout title={isNew ? `New ${m.singular}` : (raw?.[m.titleField] || `Edit ${m.singular}`)} section={m.id} staff={staff}>
-  <a slot="actions" class="btn btn-quiet" href={`/admin/${m.id}`}>← {m.title}</a>
-  <EntryEditor client:only="react" module={m} item={item} previews={previews} role={staff.role} categories={cats} />
+  <div slot="actions" class="row-gap">
+    {returnTo && <a class="btn btn-quiet" href={returnTo}>← Back to the site</a>}
+    <a class="btn btn-quiet" href={`/admin/${m.id}`}>All {m.title.toLowerCase()}</a>
+  </div>
+  <EntryEditor client:only="react" module={m} item={item} previews={previews} role={staff.role} categories={cats} returnTo={returnTo} />
 </AdminLayout>

@@ -4,6 +4,7 @@
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import StoryCard from "../../components/StoryCard.astro";
 import NewsletterForm from "../../components/NewsletterForm.astro";
+import AdminTools from "../../components/AdminTools.astro";
 import { liveStories, categories } from "../../lib/server/content";
 import { plainText } from "../../lib/blocks";
 
@@ -48,6 +49,7 @@ const qs = (p: Record<string, string | number>) => {
     <p class="kicker">The editorial</p>
     <h1 class="display">Stories</h1>
     <p class="dek">Reportage, interviews and first-person essays from women who rebuilt their lives across borders.</p>
+    <AdminTools actions={[{ label: "Add new article", href: "/admin/stories/new" }]} />
   </header>
 
   <section class="gutter wrap st-tools" aria-label="Filter stories">

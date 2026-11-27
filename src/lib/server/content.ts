@@ -1,7 +1,7 @@
 // Public content, read on the server. Only what is published (or scheduled and due) ever leaves
 // this module; staff can ask for drafts with `preview`, which callers grant only after getStaff().
 import { first, query, iso, type Item } from "./cms";
-import { isLive, publicView } from "../live";
+import { isLive, publicView, arrange } from "../live";
 export { isLive } from "../live";
 
 
@@ -16,7 +16,7 @@ const byDate = (key: string, dir: 1 | -1) => (a: Item, b: Item) => dir * ((Date.
 
 // ── Stories ───────────────────────────────────────────────────────────────────────────────
 export async function liveStories() {
-  return (await live("Stories", "publishAt")).sort(byDate("publishAt", -1));
+  return arrange(await live("Stories", "publishAt"), "publishAt");
 }
 export async function storyBySlug(slug: string, preview = false) {
   const s = await first("Stories", { slug });
@@ -30,16 +30,25 @@ export async function categories() {
 
 // ── Magazine, events, people, partners ────────────────────────────────────────────────────
 export async function liveEditions() {
-  return (await live("Editions", "publishDate")).sort(byDate("publishDate", -1));
+  return arrange(await live("Editions", "publishDate"), "publishDate");
 }
 export async function liveEvents() {
   const all = await live("Events", "startDate");
   const today = new Date(new Date().toDateString()).getTime();
   const end = (e: Item) => Date.parse(iso(e.endDate) ?? iso(e.startDate) ?? "") || 0;
   return {
-    upcoming: all.filter((e) => end(e) >= today).sort(byDate("startDate", 1)),
+    upcoming: arrange(all.filter((e) => end(e) >= today), "startDate", 1),
     past: all.filter((e) => end(e) < today).sort(byDate("startDate", -1)),
   };
+}
+/** Podcast episodes. The Podcasts collection is new: until it exists on the site the section is
+ *  simply empty (the read fails and is treated as "no episodes"), never an error page. */
+export async function livePodcasts() {
+  try {
+    return arrange(await live("Podcasts", "publishAt"), "publishAt");
+  } catch {
+    return [];
+  }
 }
 export async function liveWomen() {
   return (await live("WomenOfSteel", "publishDate")).filter((w) => w.approvedByProfile !== false || !w.status).sort(byDate("publishDate", -1));

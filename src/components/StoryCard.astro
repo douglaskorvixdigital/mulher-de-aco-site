@@ -15,7 +15,7 @@ const dateLabel = date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", mont
   </div>
   <p class="kicker">{[categoryLabel, kind].filter(Boolean).join(" · ") || "Story"}</p>
   <h3 class="headline">{story.title}</h3>
-  {story.subtitle && <p class="sc-dek serif">{story.subtitle}</p>}
+  {(story.subtitle || story.excerpt) && <p class="sc-dek serif">{story.subtitle || story.excerpt}</p>}
   <p class="meta">{[story.byline && `By ${story.byline}`, dateLabel, story.readingMinutes && `${story.readingMinutes} min read`].filter(Boolean).join(" · ")}</p>
 </a>
 <style>

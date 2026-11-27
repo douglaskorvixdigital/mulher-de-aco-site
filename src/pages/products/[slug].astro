@@ -8,6 +8,11 @@ import { SEO } from "@wix/seo/components";
 import { loadSEOTagsServiceConfig } from "@wix/seo/services";
 import { seoTags } from "@wix/seo";
 import { unavailable } from "../../lib/server/unavailable";
+import AdminTools from "../../components/AdminTools.astro";
+import { getStaff } from "../../lib/server/staff";
+import { getProductBySlugAsStaff } from "../../lib/server/products";
+import { toDetail, DETAIL_FIELDS } from "../../wix/storefront/catalog-core";
+import { imgSrc, mediaKey } from "../../wix/media";
 
 export const wixMetadata = {
   appDefId: WIX_APPS.checkoutAndOrders.id,
@@ -38,13 +43,21 @@ try {
 }
 
 if (failed) return unavailable();
+// A hidden product (a draft in the admin) is visible only to staff asking for a preview.
+let previewing = false;
+if (!product && Astro.url.searchParams.has("preview") && (await getStaff())) {
+  const raw = await getProductBySlugAsStaff(slug, DETAIL_FIELDS);
+  if (raw) { product = toDetail(raw, imgSrc, mediaKey); previewing = true; }
+}
 if (!product) {
   return new Response(null, { status: 404 });
 }
 const plain = String(product.description || product.descriptionHtml?.replace(/<[^>]+>/g, " ") || "").replace(/\s+/g, " ").trim();
 const metaDescription = plain ? (plain.length > 160 ? plain.slice(0, 157).replace(/\s+\S*$/, "") + "…" : plain) : `${product.name} — from the A Mulher de Aço shop.`;
 ---
-<SiteLayout legacy title={product.name} description={metaDescription}>
+<SiteLayout legacy title={product.name} description={metaDescription} noindex={previewing}>
   <SEO.Tags seoTagsServiceConfig={seoTagsServiceConfig} slot="seo-tags" />
+  {previewing && <p class="notice notice-info" role="note"><strong>Preview</strong> — this product is a draft and hidden from the shop. Adding it to the cart won't work until it is published.</p>}
+  <AdminTools actions={[{ label: "Edit this product", href: `/admin/shop/${product.id}` }, { label: "Add new product", href: "/admin/shop/new" }]} />
   <ProductDetailView client:load initial={product} />
 </SiteLayout>

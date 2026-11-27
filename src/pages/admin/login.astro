@@ -52,6 +52,7 @@ const loginHref = `/api/auth/login?returnToUrl=${encodeURIComponent("/admin/logi
     </style>
     <script>
       document.querySelector("[data-logout]")?.addEventListener("click", async () => {
+        document.cookie = "mda_staff=; Max-Age=0; path=/";
         try { await fetch("/api/auth/logout", { method: "POST" }); } finally { location.reload(); }
       });
     </script>

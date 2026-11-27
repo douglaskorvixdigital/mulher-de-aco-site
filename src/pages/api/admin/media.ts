@@ -10,12 +10,14 @@ import { handle, audit } from "../../../lib/server/admin";
 import { HttpError } from "../../../lib/server/cms";
 
 const MAX = 10 * 1024 * 1024;
-const TYPES = /^(image\/(jpeg|png|webp|gif|avif)|application\/pdf)$/;
+const MAX_AUDIO = 20 * 1024 * 1024; // podcast episodes; longer files go on a podcast host (external audio link)
+const TYPES = /^(image\/(jpeg|png|webp|gif|avif)|application\/pdf|audio\/(mpeg|mp4|x-m4a|m4a|wav|x-wav|aac))$/;
+const KINDS: Record<string, string[]> = { pdf: ["DOCUMENT"], audio: ["AUDIO"] };
 
 export const GET: APIRoute = async ({ request, url }) =>
   handle(request, url, "view", async () => {
     const list = auth.elevate(files.listFiles as any) as (o: any) => Promise<any>;
-    const res = await list({ mediaTypes: url.searchParams.get("type") === "pdf" ? ["DOCUMENT"] : ["IMAGE"], paging: { limit: 100 } } as any);
+    const res = await list({ mediaTypes: KINDS[url.searchParams.get("type") ?? ""] ?? ["IMAGE"], paging: { limit: 100 } } as any);
     return {
       files: (res.files ?? []).map((f: any) => ({
         id: f._id,
@@ -36,8 +38,9 @@ export const POST: APIRoute = async ({ request, url }) =>
     const form = await request.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "Choose a file to upload.");
-    if (!TYPES.test(file.type)) throw new HttpError(415, "Upload a JPEG, PNG, WebP, GIF, AVIF or PDF file.");
-    if (file.size > MAX) throw new HttpError(413, "Files up to 10 MB, please.");
+    if (!TYPES.test(file.type)) throw new HttpError(415, "Upload a JPEG, PNG, WebP, GIF, AVIF, PDF, MP3, M4A or WAV file.");
+    const audio = file.type.startsWith("audio/");
+    if (file.size > (audio ? MAX_AUDIO : MAX)) throw new HttpError(413, audio ? "Audio files up to 20 MB, please. For longer episodes use the external audio link." : "Files up to 10 MB, please.");
     const name = file.name.replace(/[^\w.\- ]+/g, "").slice(0, 120) || "upload";
     const gen = auth.elevate(files.generateFileUploadUrl as any) as (mime: string, o: any) => Promise<{ uploadUrl: string }>;
     const { uploadUrl } = await gen(file.type, { fileName: name, sizeInBytes: String(file.size) });

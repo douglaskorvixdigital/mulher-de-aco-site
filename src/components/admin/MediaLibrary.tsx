@@ -5,7 +5,8 @@ import { adminFetch } from "./api";
 
 export interface MediaFile { id: string; name: string; url: string; thumb?: string; width?: number | null; height?: number | null; ready?: boolean }
 
-export default function MediaLibrary({ onPick, onClose }: { onPick?: (f: MediaFile) => void; onClose?: () => void }) {
+export default function MediaLibrary({ onPick, onClose, kind = "image" }: { onPick?: (f: MediaFile) => void; onClose?: () => void; kind?: "image" | "audio" }) {
+  const audio = kind === "audio";
   const [files, setFiles] = useState<MediaFile[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +15,7 @@ export default function MediaLibrary({ onPick, onClose }: { onPick?: (f: MediaFi
 
   const load = async () => {
     setError("");
-    try { setFiles((await adminFetch<{ files: MediaFile[] }>("/api/admin/media")).files); }
+    try { setFiles((await adminFetch<{ files: MediaFile[] }>(audio ? "/api/admin/media?type=audio" : "/api/admin/media")).files); }
     catch (e) { setError((e as Error).message); setFiles([]); }
   };
   useEffect(() => { load(); }, []);
@@ -41,18 +42,18 @@ export default function MediaLibrary({ onPick, onClose }: { onPick?: (f: MediaFi
         <input className="input ml-q" type="search" placeholder="Search by file name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search media" />
         <label className="btn btn-royal ml-up">
           {busy ? "Uploading…" : "Upload"}
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf" multiple hidden disabled={busy} onChange={(e) => upload(e.target.files)} />
+          <input ref={input} type="file" accept={audio ? "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/aac" : "image/jpeg,image/png,image/webp,image/gif,image/avif,application/pdf"} multiple hidden disabled={busy} onChange={(e) => upload(e.target.files)} />
         </label>
         {onClose && <button type="button" className="btn btn-quiet" onClick={onClose}>Close</button>}
       </div>
-      <p className="muted ml-hint">Images up to 10 MB. Add alt text and credits where the image is used — never guess a photographer's name.</p>
+      <p className="muted ml-hint">{audio ? "Audio files (MP3, M4A, WAV) up to 20 MB." : "Images up to 10 MB. Add alt text and credits where the image is used — never guess a photographer's name."}</p>
       {error && <p className="notice notice-err" role="alert">{error}</p>}
-      {files === null ? <p className="muted" aria-busy="true">Loading the media library…</p> : shown.length === 0 ? <p className="muted">{q ? "No file matches." : "No images yet. Upload the first one."}</p> : (
+      {files === null ? <p className="muted" aria-busy="true">Loading the media library…</p> : shown.length === 0 ? <p className="muted">{q ? "No file matches." : audio ? "No audio files yet. Upload the first one." : "No images yet. Upload the first one."}</p> : (
         <ul className="ml-grid">
           {shown.map((f) => (
             <li key={f.id}>
               <button type="button" className="ml-item" onClick={() => onPick?.(f)} disabled={!onPick} title={f.name}>
-                <img src={f.thumb || f.url} alt="" loading="lazy" />
+                {audio ? <span className="ml-audio" aria-hidden="true">♪</span> : <img src={f.thumb || f.url} alt="" loading="lazy" />}
                 <span className="ml-name">{f.name}</span>
                 {f.width && <span className="ml-size">{f.width}×{f.height}</span>}
               </button>
@@ -71,6 +72,7 @@ export default function MediaLibrary({ onPick, onClose }: { onPick?: (f: MediaFi
         .ml-item:disabled { cursor: default; }
         .ml-item:hover:not(:disabled), .ml-item:focus-visible { border-color: var(--color-royal); }
         .ml-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #EEF4FF; }
+        .ml-audio { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: #EEF4FF; font-size: 34px; color: var(--color-royal); }
         .ml-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .ml-size { font-size: 11px; color: var(--color-muted-foreground); }
         .ml-copy { margin-top: 4px; background: none; border: 0; color: var(--color-royal); font-size: 12px; cursor: pointer; padding: 0; }

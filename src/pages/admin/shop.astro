@@ -1,26 +1,55 @@
 ---
-// The shop runs on Wix Stores. Products, prices, stock, promotions and orders are managed in the
-// Wix dashboard (no duplicate product database here); this page shows what is live and links there.
+// The shop runs on Wix Stores — products created and edited here ARE the store's products (same
+// catalog, cart and checkout; no duplicate product database). Hidden products are drafts.
+// Orders, payments, shipping, coupons and products with several variants stay in the Wix dashboard.
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { gate } from "../../lib/server/gate";
+import { can } from "../../lib/server/staff";
+import { listProducts, shopMeta } from "../../lib/server/products";
 import { fetchProducts } from "../../wix/storefront/catalog";
 import wixConfig from "../../../wix.config.json";
 
 const staff = await gate(Astro);
 if (staff instanceof Response) return staff;
-const products = await fetchProducts({ limit: 50 }).catch(() => null);
 const dash = `https://manage.wix.com/dashboard/${wixConfig.siteId}`;
+const admin = can(staff, "publish");
+
+type Row = { id: string; name: string; slug: string; visible: boolean; price: string };
+let rows: Row[] | null = null;
+let partial = false;
+try {
+  rows = (await listProducts()).map((p) => ({ id: p._id, name: p.name, slug: p.slug, visible: !!p.visible, price: p.actualPriceRange?.minValue?.formattedAmount ?? p.actualPriceRange?.minValue?.amount ?? "" }));
+} catch (e) {
+  console.error("admin products: list failed, showing visible products only", e);
+  const pub = await fetchProducts({ limit: 50 }).catch(() => null);
+  rows = pub ? pub.map((p) => ({ id: p.id, name: p.name, slug: p.slug, visible: true, price: p.fromPrice ? `From ${p.price}` : p.price })) : null;
+  partial = true;
+}
+const meta = await shopMeta();
 ---
 <AdminLayout title="Shop" section="shop" staff={staff}>
   <div class="row-gap" slot="actions">
-    <a class="btn btn-royal" href={`${dash}/store/products`} target="_blank" rel="noopener">Manage products ↗</a>
+    {admin && <a class="btn btn-royal" href="/admin/shop/new">Add new product</a>}
     <a class="btn btn-quiet" href={`${dash}/ecom-platform/order-list`} target="_blank" rel="noopener">Orders ↗</a>
   </div>
-  <div class="card" style="margin-bottom:16px"><p style="margin:0">Products, prices, stock, promotions, orders and payments are managed in Wix Stores, which also runs the cart and checkout on this site. Changes there appear on the shop automatically.</p></div>
-  {products === null ? <p class="notice notice-err">Products couldn't be loaded from Wix Stores.</p> : products.length === 0 ? <div class="card"><p class="muted">No visible products.</p></div> : (
+  <div class="card" style="margin-bottom:16px">
+    <p style="margin:0">These are the products of the site's Wix Store — the same ones the shop, cart and checkout use. A product saved as a draft stays hidden from the shop until you publish it.</p>
+    <p class="muted" style="margin:8px 0 0">Orders, payments, shipping, coupons, and products with several variants (sizes, colours) are managed in <a href={`${dash}/store/products`} target="_blank" rel="noopener">Wix Stores ↗</a>.</p>
+  </div>
+  {partial && <p class="notice notice-info">Hidden (draft) products couldn't be listed right now — showing the products that are live.</p>}
+  {rows === null ? <p class="notice notice-err">Products couldn't be loaded from Wix Stores. Reload the page to try again.</p> : rows.length === 0 ? (
+    <div class="card"><p class="muted">No products yet.</p>{admin && <a class="btn btn-royal" href="/admin/shop/new">Create the first product</a>}</div>
+  ) : (
     <table class="tbl">
-      <thead><tr><th>Product</th><th>Price</th><th>Availability</th><th><span class="sr-only">Link</span></th></tr></thead>
-      <tbody>{products.map((p) => <tr><td><strong>{p.name}</strong></td><td>{p.fromPrice ? `From ${p.price}` : p.price}</td><td class="muted">{String(p.availability ?? "")}</td><td><a href={`/products/${p.slug}`} target="_blank" rel="noopener">View ↗</a></td></tr>)}</tbody>
+      <thead><tr><th>Product</th><th>Price</th><th>Status</th><th><span class="sr-only">Links</span></th></tr></thead>
+      <tbody>{rows.map((p) => (
+        <tr>
+          <td>{admin ? <a href={`/admin/shop/${p.id}`}><strong>{p.name}</strong></a> : <strong>{p.name}</strong>}{meta.featured.includes(p.id) && <div class="muted">★ Featured</div>}</td>
+          <td>{p.price}</td>
+          <td><span class={`badge ${p.visible ? "b-published" : "b-draft"}`}>{p.visible ? "Published" : "Draft (hidden)"}</span></td>
+          <td>{p.slug && <a href={`/products/${p.slug}${p.visible ? "" : "?preview=1"}`} target="_blank" rel="noopener">{p.visible ? "View ↗" : "Preview ↗"}</a>}</td>
+        </tr>
+      ))}</tbody>
     </table>
   )}
 </AdminLayout>

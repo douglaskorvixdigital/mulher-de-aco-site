@@ -3,13 +3,19 @@
 // client by the shipped storefront components. Products, prices, stock and checkout are Wix's.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import ShopView from "../components/storefront/ShopView";
+import AdminTools from "../components/AdminTools.astro";
+import { shopMeta } from "../lib/server/products";
+import { arrangeProducts } from "../lib/product-input";
 import { fetchProducts, fetchCategories } from "../wix/storefront/catalog";
 import type { Category, ProductSummary } from "../wix/storefront/types";
 
 let products: ProductSummary[] = [];
 let categories: Category[] = [];
 try {
-  [products, categories] = await Promise.all([fetchProducts({ limit: 24 }), fetchCategories()]);
+  const [list, cats, meta] = await Promise.all([fetchProducts({ limit: 24 }), fetchCategories(), shopMeta()]);
+  // Featured first, then the display order the team set in the admin, then the store's own order.
+  products = arrangeProducts(list, meta);
+  categories = cats;
 } catch {
   // Guarded: the island renders its own empty/error state.
 }
@@ -19,6 +25,7 @@ try {
     <p class="kicker">Shop</p>
     <h1 class="display">Editions &amp; books</h1>
     <p class="dek">Printed editions of the magazine and publications from A Mulher de Aço.</p>
+    <AdminTools actions={[{ label: "Add new product", href: "/admin/shop/new" }, { label: "Manage products", href: "/admin/shop" }]} />
   </header>
   <div class="gutter wrap shop-body">
     <ShopView client:load initialProducts={products} initialCategories={categories} />

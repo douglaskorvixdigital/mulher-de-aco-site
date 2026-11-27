@@ -1,0 +1,83 @@
+---
+// Editing tools on a public page ("Add new magazine", "Edit" on each item) — for the magazine's
+// staff only. Security does NOT depend on this component: it renders no admin markup at all.
+// After load, a small script asks /api/admin/me (server-checked, no-store) whether the viewer is
+// a signed-in staff member; only then does it draw the buttons. Every button leads to an /admin
+// page or /api/admin endpoint that checks the role again. Visitors never even make that call:
+// it runs only when the "mda_staff" hint cookie set by the admin is present.
+//
+// Usage: <AdminTools actions={[{ label: "Add new magazine", href: "/admin/editions/new" }]} />
+// and mark items with data-edit="/admin/editions/<id>" (on a wrapper, never inside a link).
+interface Props { actions: { label: string; href: string }[] }
+const { actions } = Astro.props;
+---
+<div class="adm-tools" data-admin-tools data-actions={JSON.stringify(actions)} hidden></div>
+
+<script>
+  type Me = { name: string; role: "admin" | "editor" };
+  const here = () => location.pathname + location.hash;
+  const withReturn = (href: string) => `${href}${href.includes("?") ? "&" : "?"}return=${encodeURIComponent(here())}`;
+
+  async function whoAmI(): Promise<Me | null> {
+    if (!document.cookie.split("; ").some((c) => c === "mda_staff=1")) return null;
+    try {
+      const res = await fetch("/api/admin/me", { credentials: "same-origin", cache: "no-store" });
+      if (res.ok) return (await res.json()) as Me;
+      if (res.status === 401) document.cookie = "mda_staff=; Max-Age=0; path=/"; // session ended
+    } catch {}
+    return null;
+  }
+
+  async function draw() {
+    const bars = document.querySelectorAll<HTMLElement>("[data-admin-tools]");
+    const items = document.querySelectorAll<HTMLElement>("[data-edit]");
+    if (!bars.length && !items.length) return;
+    const me = await whoAmI();
+    if (!me) return;
+    for (const bar of bars) {
+      if (bar.dataset.drawn) continue;
+      bar.dataset.drawn = "1";
+      const actions = JSON.parse(bar.dataset.actions || "[]") as { label: string; href: string }[];
+      const who = document.createElement("p");
+      who.className = "adm-tools-who";
+      who.textContent = `Editing as ${me.name}`;
+      bar.append(who);
+      for (const a of actions) {
+        const link = document.createElement("a");
+        link.className = "btn btn-royal btn-sm adm-tools-btn";
+        link.href = withReturn(a.href);
+        link.textContent = a.label;
+        bar.append(link);
+      }
+      const all = document.createElement("a");
+      all.className = "btn btn-line btn-sm";
+      all.href = "/admin/dashboard";
+      all.textContent = "Admin";
+      bar.append(all);
+      bar.hidden = false;
+    }
+    for (const el of items) {
+      if (el.dataset.drawn) continue;
+      el.dataset.drawn = "1";
+      el.classList.add("adm-editable");
+      const link = document.createElement("a");
+      link.className = "adm-edit";
+      link.href = withReturn(el.dataset.edit!);
+      link.textContent = "Edit";
+      link.setAttribute("aria-label", `Edit ${el.dataset.editLabel || "this item"}`);
+      el.append(link);
+    }
+  }
+  draw();
+</script>
+
+<style is:global>
+  .adm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; padding: 12px 14px; border: 1px dashed rgba(23, 72, 201, .45); border-radius: 6px; background: rgba(238, 244, 255, .7); }
+  .adm-tools[hidden] { display: none; }
+  .adm-tools-who { flex: 1 1 100%; margin: 0; font: 600 12px/1.2 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--color-royal); }
+  .adm-tools-btn { text-transform: uppercase; letter-spacing: .06em; }
+  .adm-editable { position: relative; }
+  .adm-edit { position: absolute; top: 8px; right: 8px; z-index: 3; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--color-royal); color: #fff !important; font: 600 13px/1 var(--font-sans); letter-spacing: .04em; text-decoration: none; box-shadow: 0 6px 18px -8px rgba(11, 31, 77, .6); }
+  .adm-edit:hover, .adm-edit:focus-visible { background: #1F57E6; }
+  @media (min-width: 640px) { .adm-tools-who { flex: 0 0 auto; margin-right: 6px; } }
+</style>

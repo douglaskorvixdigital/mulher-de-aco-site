@@ -1,22 +1,34 @@
 ---
-// Events: upcoming first, then the archive of past events.
+// Events: upcoming first, then the podcast, then the archive of past events.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import NewsletterForm from "../components/NewsletterForm.astro";
-import { liveEvents } from "../lib/server/content";
+import AdminTools from "../components/AdminTools.astro";
+import PodcastCard from "../components/PodcastCard.astro";
+import { liveEvents, livePodcasts } from "../lib/server/content";
+import { eventFormat, EVENT_CATEGORY } from "../lib/live";
 import { iso } from "../lib/server/cms";
 import { imgSrc } from "../wix/media";
 
 let data = { upcoming: [] as Record<string, any>[], past: [] as Record<string, any>[] };
 let failed = false;
-try { data = await liveEvents(); } catch (e) { console.error(e); failed = true; }
+let episodes: Record<string, any>[] = [];
+try { [data, episodes] = await Promise.all([liveEvents(), livePodcasts()]); } catch (e) { console.error(e); failed = true; }
+const lead = episodes.find((p) => p.featured) ?? episodes[0];
+const moreEpisodes = episodes.filter((p) => p !== lead);
 const f = (v: any, o: Intl.DateTimeFormatOptions) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(new Date(d)) : ""; };
-const where = (e: Record<string, any>) => (e.isOnline ? "Online" : [e.venue, e.city, e.country].filter(Boolean).join(", ") || e.location || "");
+const where = (e: Record<string, any>) => {
+  const f = eventFormat(e);
+  const place = [e.venue, e.city, e.country].filter(Boolean).join(", ") || e.location || "";
+  return f === "online" ? "Online" : f === "hybrid" ? [place, "and online"].filter(Boolean).join(" ") : place;
+};
+const cat = (e: Record<string, any>) => EVENT_CATEGORY[e.category as string] ?? "";
 ---
 <SiteLayout title="Events" description="Gatherings, launches and conversations organised by A Mulher de Aço.">
   <header class="page-head gutter wrap">
     <p class="kicker">Gatherings</p>
     <h1 class="display">Events</h1>
-    <p class="dek">Launches, conversations and gatherings of the magazine and its community.</p>
+    <p class="dek">Launches, conversations and gatherings of the magazine and its community — and the podcast.</p>
+    <AdminTools actions={[{ label: "Add new event", href: "/admin/events/new" }, { label: "Add new podcast", href: "/admin/podcasts/new" }]} />
   </header>
 
   {failed && <section class="gutter wrap section-tight"><p class="notice notice-err">Events couldn't be loaded right now. Please try again in a moment.</p></section>}
@@ -26,10 +38,10 @@ const where = (e: Record<string, any>) => (e.isOnline ? "Online" : [e.venue, e.c
     {data.upcoming.length > 0 ? (
       <ul class="ev-list">
         {data.upcoming.map((e) => (
-          <li data-reveal>
+          <li data-reveal data-edit={`/admin/events/${e._id}`} data-edit-label={e.title}>
             <a href={`/events/${e.slug}`} class="ev-row">
               <span class="ev-date"><span class="numeral">{f(e.startDate, { day: "2-digit" })}</span><span class="label">{f(e.startDate, { month: "short", year: "numeric" })}</span></span>
-              <span class="ev-main"><span class="headline ev-t">{e.title}</span>{e.subtitle && <span class="ev-sub">{e.subtitle}</span>}<span class="meta">{[where(e), e.startTime && `${e.startTime}${e.timeZone ? ` (${e.timeZone.split("/").pop()?.replace("_", " ")})` : ""}`].filter(Boolean).join(" · ")}</span></span>
+              <span class="ev-main">{(cat(e) || e.featured) && <span class="kicker">{[e.featured && "Featured", cat(e)].filter(Boolean).join(" · ")}</span>}<span class="headline ev-t">{e.title}</span>{e.subtitle && <span class="ev-sub">{e.subtitle}</span>}<span class="meta">{[where(e), e.startTime && `${e.startTime}${e.timeZone ? ` (${e.timeZone.split("/").pop()?.replace("_", " ")})` : ""}`].filter(Boolean).join(" · ")}</span></span>
               {e.image ? <span class="frame ev-img"><img src={imgSrc(e.image, 480, 320)} alt="" loading="lazy" /></span> : <span class="ev-arr" aria-hidden="true">→</span>}
             </a>
           </li>
@@ -43,12 +55,29 @@ const where = (e: Record<string, any>) => (e.isOnline ? "Online" : [e.venue, e.c
     )}
   </section>
 
+  <section id="podcast" class="gutter wrap section-tight ev-pod" aria-labelledby="ev-pod">
+    <p class="kicker">Listen</p>
+    <h2 id="ev-pod" class="headline ev-h2">Podcast</h2>
+    {lead ? (
+      <>
+        <PodcastCard episode={lead} lead />
+        {moreEpisodes.length > 0 && (
+          <ul class="pc-list">
+            {moreEpisodes.map((p) => <li><PodcastCard episode={p} /></li>)}
+          </ul>
+        )}
+      </>
+    ) : !failed && (
+      <p class="serif ev-pod-empty">Conversations with the women of the magazine are on their way. The first episodes will be published here.</p>
+    )}
+  </section>
+
   {data.past.length > 0 && (
     <section class="gutter wrap section-tight" aria-labelledby="ev-past">
       <h2 id="ev-past" class="headline ev-h2">Past events</h2>
       <ul class="ev-list ev-past">
         {data.past.map((e) => (
-          <li><a href={`/events/${e.slug}`} class="ev-row">
+          <li data-edit={`/admin/events/${e._id}`} data-edit-label={e.title}><a href={`/events/${e.slug}`} class="ev-row">
             <span class="ev-date"><span class="numeral">{f(e.startDate, { day: "2-digit" })}</span><span class="label">{f(e.startDate, { month: "short", year: "numeric" })}</span></span>
             <span class="ev-main"><span class="headline ev-t">{e.title}</span><span class="meta">{where(e)}</span></span>
             <span class="ev-arr" aria-hidden="true">→</span>
@@ -76,6 +105,9 @@ const where = (e: Record<string, any>) => (e.isOnline ? "Online" : [e.venue, e.c
   .ev-past .numeral { color: var(--color-muted-foreground); }
   .ev-empty { display: grid; gap: 18px; max-width: 640px; padding: 24px 0; }
   .ev-empty p { margin: 0; font-size: 22px; line-height: 1.4; }
+  .ev-pod { scroll-margin-top: 110px; }
+  .ev-pod-empty { margin: 0; max-width: 640px; font-size: 22px; line-height: 1.4; color: var(--color-muted-foreground); }
+  .pc-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--color-border); }
   .ev-cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }
   .ev-cta h2 { margin: 10px 0 0; font-size: clamp(28px, 3vw, 40px); max-width: 22ch; }
   @media (max-width: 760px) { .ev-row { grid-template-columns: 80px 1fr; } .ev-img, .ev-arr { display: none; } .ev-date .numeral { font-size: 40px; } }

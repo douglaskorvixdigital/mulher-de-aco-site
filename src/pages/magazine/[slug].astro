@@ -8,6 +8,8 @@ import { iso } from "../../lib/server/cms";
 import { paragraphs, lines } from "../../lib/blocks";
 import { imgSrc } from "../../wix/media";
 import { unavailable } from "../../lib/server/unavailable";
+import { isHttps } from "../../lib/live";
+import AdminTools from "../../components/AdminTools.astro";
 
 const preview = Astro.url.searchParams.has("preview") && !!(await getStaff());
 let item: Record<string, any> | null;
@@ -53,9 +55,13 @@ const ld = {
             {item.priceUsd && <div><dt class="label">Price</dt><dd>US$ {item.priceUsd}</dd></div>}
           </dl>
           <div class="ed-actions">
-            <a href={item.productSlug ? `/products/${item.productSlug}` : "/shop"} class="btn btn-gold">Get your copy <span class="arr" aria-hidden="true">→</span></a>
+            {item.productSlug || !isHttps(item.purchaseUrl)
+              ? <a href={item.productSlug ? `/products/${item.productSlug}` : "/shop"} class="btn btn-gold">Get your copy <span class="arr" aria-hidden="true">→</span></a>
+              : <a href={item.purchaseUrl} class="btn btn-gold" target="_blank" rel="noopener">Get your copy <span class="arr" aria-hidden="true">↗</span></a>}
+            {isHttps(item.readUrl) && <a href={item.readUrl} class="btn btn-line" target="_blank" rel="noopener">Read online <span class="sr-only">(opens in a new tab)</span></a>}
             <a href="/partnerships#inquiry" class="btn btn-line">Advertise in the next edition</a>
           </div>
+          <AdminTools actions={[{ label: "Edit this edition", href: `/admin/editions/${item._id}` }, { label: "Add new magazine", href: "/admin/editions/new" }]} />
         </div>
       </div>
     </div>

@@ -32,8 +32,11 @@ const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat(
 ---
 <AdminLayout title={`Welcome, ${staff.name.split(" ")[0]}`} section="dashboard" staff={staff}>
   <div class="row-gap" slot="actions">
-    <a class="btn btn-royal" href="/admin/stories/new">New story</a>
+    <a class="btn btn-royal" href="/admin/stories/new">New article</a>
+    <a class="btn btn-quiet" href="/admin/editions/new">New magazine</a>
     <a class="btn btn-quiet" href="/admin/events/new">New event</a>
+    <a class="btn btn-quiet" href="/admin/podcasts/new">New podcast</a>
+    {staff.role === "admin" && <a class="btn btn-quiet" href="/admin/shop/new">New product</a>}
   </div>
 
   <section class="dash-grid">

@@ -11,10 +11,11 @@ const { title, section, staff } = Astro.props;
 const NAV = [
   { group: "Overview", items: [{ href: "/admin/dashboard", label: "Dashboard", id: "dashboard" }] },
   { group: "Editorial", items: [
-    { href: "/admin/stories", label: "Stories", id: "stories" },
+    { href: "/admin/stories", label: "Articles", id: "stories" },
     { href: "/admin/women", label: "Women of Steel", id: "women" },
     { href: "/admin/editions", label: "Magazine", id: "editions" },
     { href: "/admin/events", label: "Events", id: "events" },
+    { href: "/admin/podcasts", label: "Podcast", id: "podcasts" },
     { href: "/admin/partners", label: "Partners", id: "partners" },
   ] },
   { group: "Site", items: [
@@ -116,6 +117,7 @@ const NAV = [
       const n = document.getElementById("adm-nav");
       m?.addEventListener("click", () => { const o = !n!.classList.contains("open"); n!.classList.toggle("open", o); m.setAttribute("aria-expanded", String(o)); });
       document.querySelector("[data-logout]")?.addEventListener("click", async () => {
+        document.cookie = "mda_staff=; Max-Age=0; path=/";
         try { await fetch("/api/auth/logout", { method: "POST" }); } finally { location.href = "/"; }
       });
     </script>

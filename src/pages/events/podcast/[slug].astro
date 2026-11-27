@@ -1,0 +1,113 @@
+---
+// One podcast episode: audio player, video (YouTube privacy-enhanced embed or an MP4 file),
+// listening links, the guest and the description. Drafts are visible only to staff (?preview=1).
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import AdminTools from "../../../components/AdminTools.astro";
+import { bySlug, isLive } from "../../../lib/server/content";
+import { getStaff } from "../../../lib/server/staff";
+import { paragraphs } from "../../../lib/blocks";
+import { podcastAudio, podcastLinks, youtubeEmbed, isHttps, dateLabel } from "../../../lib/live";
+import { STATUS_LABEL } from "../../../lib/modules";
+import { imgSrc } from "../../../wix/media";
+import { unavailable } from "../../../lib/server/unavailable";
+
+const wantsPreview = Astro.url.searchParams.has("preview");
+const staff = wantsPreview ? await getStaff() : null;
+const preview = !!staff;
+let p: Record<string, any> | null = null;
+try { p = await bySlug("Podcasts", Astro.params.slug!, "publishAt", preview); } catch (e) {
+  // The collection may not exist yet on the site: treat as "no such episode", not an outage.
+  console.error("podcast load failed", e);
+  p = null;
+}
+if (!p) {
+  if (wantsPreview && !staff) return Astro.redirect(`/admin/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+  return new Response(null, { status: 404, statusText: "Not found" });
+}
+const live = isLive(p, "publishAt");
+const cover = p.cover ? imgSrc(p.cover, 1200, 1200) : "";
+const audio = podcastAudio(p);
+const links = podcastLinks(p);
+const embed = youtubeEmbed(p.videoUrl) ?? youtubeEmbed(p.youtubeUrl);
+const videoFile = !embed && isHttps(p.videoUrl) && /\.(mp4|webm|mov)(\?|$)/i.test(p.videoUrl) ? p.videoUrl : null;
+const meta = [p.season && `Season ${p.season}`, p.episodeNumber && `Episode ${p.episodeNumber}`, p.duration].filter(Boolean).join(" · ");
+const published = dateLabel(p.publishAt, p.timeZone);
+const recorded = dateLabel(p.recordedOn);
+const description = p.seoDescription || String(p.description ?? "").replace(/\s+/g, " ").trim().slice(0, 158) || undefined;
+const ld = {
+  "@context": "https://schema.org", "@type": "PodcastEpisode", name: p.title,
+  ...(p.episodeNumber ? { episodeNumber: p.episodeNumber } : {}),
+  ...(p.publishAt ? { datePublished: new Date(p.publishAt).toISOString() } : {}),
+  ...(audio ? { associatedMedia: { "@type": "MediaObject", contentUrl: audio } } : {}),
+  ...(cover ? { image: cover } : {}),
+  partOfSeries: { "@type": "PodcastSeries", name: "A Mulher de Aço — The Woman of Steel" },
+};
+---
+<SiteLayout title={p.seoTitle || p.title} description={description} image={cover || undefined} type="article" noindex={!live}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  {preview && !live && (
+    <div class="preview-bar gutter" role="note">
+      <strong>Preview</strong> · {STATUS_LABEL[p.status as keyof typeof STATUS_LABEL] ?? p.status} — this episode is not public.
+      <a href={`/admin/podcasts/${p._id}`}>Back to the editor</a>
+    </div>
+  )}
+  <article class="gutter wrap pd">
+    <a class="label pd-back" href="/events#podcast">← All episodes</a>
+    <div class="pd-grid">
+      <div class="pd-cover frame">{cover ? <img src={cover} alt="" width="1200" height="1200" /> : <span class="plate-type"><span>{p.title}</span></span>}</div>
+      <div class="pd-copy">
+        <p class="kicker">{["Podcast", meta].filter(Boolean).join(" · ")}</p>
+        <h1 class="display pd-t">{p.title}</h1>
+        {p.guestName && <p class="pd-guest serif">With {p.guestName}</p>}
+        {published && <p class="meta">{published}{recorded && ` · Recorded ${recorded}`}</p>}
+        {audio ? (
+          <audio class="pd-audio" controls preload="metadata" src={audio}><a href={audio}>Download the episode</a></audio>
+        ) : !embed && !videoFile && links.length === 0 && <p class="meta">Listening links will be added soon.</p>}
+        {links.length > 0 && (
+          <ul class="pd-links" aria-label="Listen on">
+            {links.map((l) => <li><a href={l.url} target="_blank" rel="noopener">{l.label} <span aria-hidden="true">↗</span></a></li>)}
+          </ul>
+        )}
+        <AdminTools actions={[{ label: "Edit this episode", href: `/admin/podcasts/${p._id}` }, { label: "Add new podcast", href: "/admin/podcasts/new" }]} />
+      </div>
+    </div>
+
+    {embed && <div class="pd-video"><iframe src={embed} title={`Video: ${p.title}`} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>}
+    {videoFile && <video class="pd-video-file" controls preload="none" src={videoFile} />}
+
+    {p.description && <div class="pd-body"><div class="prose" set:html={paragraphs(p.description)} /></div>}
+    {p.guestInfo && (
+      <aside class="pd-about" aria-label="About the guest">
+        <p class="kicker">About the guest</p>
+        {p.guestName && <h2 class="headline">{p.guestName}</h2>}
+        <div class="prose" set:html={paragraphs(p.guestInfo)} />
+      </aside>
+    )}
+  </article>
+  <div class="section-tight"></div>
+</SiteLayout>
+
+<style>
+  .preview-bar { position: sticky; top: 64px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-block: 10px; background: #FFF4D6; color: #5A3A00; font-size: 14px; border-bottom: 1px solid #F0D58C; }
+  .preview-bar a { color: inherit; font-weight: 600; }
+  .pd { display: grid; gap: 28px; padding-top: calc(env(safe-area-inset-top, 0px) + 140px); }
+  .pd-back { text-decoration: none; color: var(--color-muted-foreground); }
+  .pd-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 5vw; align-items: center; }
+  .pd-cover { aspect-ratio: 1; max-width: 520px; width: 100%; border-radius: 2px; }
+  .pd-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .pd-copy { display: grid; gap: 14px; min-width: 0; }
+  .pd-copy > * { margin: 0; }
+  .pd-t { font-size: clamp(38px, 5vw, 76px); }
+  .pd-guest { font-size: 24px; font-style: italic; color: var(--color-gold-ink); }
+  .pd-audio { width: 100%; max-width: 620px; }
+  .pd-links { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+  .pd-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 1.5px solid currentColor; border-radius: 999px; color: var(--color-royal); font: 500 15px/1 var(--font-sans); text-decoration: none; }
+  .pd-links a:hover { background: rgba(23, 72, 201, .07); }
+  .pd-video { position: relative; aspect-ratio: 16 / 9; max-width: 1100px; width: 100%; }
+  .pd-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 2px; }
+  .pd-video-file { width: 100%; max-width: 1100px; border-radius: 2px; }
+  .pd-body { display: grid; justify-items: start; }
+  .pd-about { display: grid; gap: 10px; max-width: 760px; padding-top: 28px; border-top: 1px solid var(--color-border); }
+  .pd-about h2 { margin: 0; font-size: clamp(26px, 2.6vw, 36px); }
+  @media (max-width: 860px) { .pd-grid { grid-template-columns: 1fr; } .pd-cover { max-width: 420px; } }
+</style>

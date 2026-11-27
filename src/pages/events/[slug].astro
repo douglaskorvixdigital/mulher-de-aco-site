@@ -6,6 +6,8 @@ import { iso } from "../../lib/server/cms";
 import { paragraphs, lines } from "../../lib/blocks";
 import { imgSrc } from "../../wix/media";
 import { unavailable } from "../../lib/server/unavailable";
+import { eventFormat, EVENT_CATEGORY } from "../../lib/live";
+import AdminTools from "../../components/AdminTools.astro";
 
 const preview = Astro.url.searchParams.has("preview") && !!(await getStaff());
 let e: Record<string, any> | null;
@@ -17,16 +19,19 @@ const day = (d: string | null) => (d ? new Intl.DateTimeFormat("en-GB", { weekda
 const tz = e.timeZone ? e.timeZone.split("/").pop()!.replace(/_/g, " ") : "";
 const when = [day(start), e.startTime && `${e.startTime}${e.endTime ? `–${e.endTime}` : ""}${tz ? ` (${tz} time)` : ""}`].filter(Boolean).join(" · ");
 const until = end && end !== start ? `Until ${day(end)}` : "";
-const where = e.isOnline ? "Online" : [e.venue, e.address, e.city, e.country].filter(Boolean).join(", ") || e.location || "";
+const format = eventFormat(e);
+const place = [e.venue, e.address, e.city, e.country].filter(Boolean).join(", ") || e.location || "";
+const where = format === "online" ? "Online" : format === "hybrid" ? [place, "and online"].filter(Boolean).join(" ") : place;
 const past = (Date.parse(end ?? start ?? "") || 0) < new Date(new Date().toDateString()).getTime();
 const image = e.image ? imgSrc(e.image, 1600, 1000) : "";
 const gallery = lines(e.gallery);
+const category = EVENT_CATEGORY[e.category as string] ?? "";
 const ld = {
   "@context": "https://schema.org", "@type": "Event", name: e.title,
   ...(start ? { startDate: start.slice(0, 10) + (e.startTime ? `T${e.startTime}` : "") } : {}),
   ...(end ? { endDate: end.slice(0, 10) + (e.endTime ? `T${e.endTime}` : "") } : {}),
-  eventAttendanceMode: e.isOnline ? "https://schema.org/OnlineEventAttendanceMode" : "https://schema.org/OfflineEventAttendanceMode",
-  ...(where && !e.isOnline ? { location: { "@type": "Place", name: e.venue || where, address: [e.address, e.city, e.country].filter(Boolean).join(", ") || where } } : {}),
+  eventAttendanceMode: `https://schema.org/${format === "online" ? "Online" : format === "hybrid" ? "Mixed" : "Offline"}EventAttendanceMode`,
+  ...(place && format !== "online" ? { location: { "@type": "Place", name: e.venue || place, address: [e.address, e.city, e.country].filter(Boolean).join(", ") || place } } : {}),
   ...(image ? { image: [image] } : {}),
   organizer: { "@type": "Organization", name: "A Mulher de Aço — The Woman of Steel" },
 };
@@ -36,7 +41,7 @@ const ld = {
   <article>
     <header class="gutter wrap evd-head">
       <a class="label evd-back" href="/events">← All events</a>
-      <p class="kicker">{past ? "Past event" : "Upcoming event"}</p>
+      <p class="kicker">{[past ? "Past event" : "Upcoming event", category].filter(Boolean).join(" · ")}</p>
       <h1 class="display evd-t">{e.title}</h1>
       {e.subtitle && <p class="dek">{e.subtitle}</p>}
       <dl class="evd-facts">
@@ -50,6 +55,7 @@ const ld = {
           {e.externalUrl && <a class="btn btn-line" href={e.externalUrl} target="_blank" rel="noopener">More information</a>}
         </div>
       )}
+      <AdminTools actions={[{ label: "Edit this event", href: `/admin/events/${e._id}` }, { label: "Add new event", href: "/admin/events/new" }]} />
     </header>
     {image && <figure class="gutter wrap evd-img"><img src={image} alt="" width="1600" height="1000" /></figure>}
     {e.description && !/\[placeholder\]/i.test(String(e.description)) && <div class="gutter evd-body"><div class="prose" set:html={paragraphs(e.description)} /></div>}

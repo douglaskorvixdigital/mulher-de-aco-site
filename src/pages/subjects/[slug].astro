@@ -1,0 +1,59 @@
+---
+// One subject: every published article in it, display order first, then newest.
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import StoryCard from "../../components/StoryCard.astro";
+import AdminTools from "../../components/AdminTools.astro";
+import { liveStories, categories } from "../../lib/server/content";
+import { unavailable } from "../../lib/server/unavailable";
+
+const slug = Astro.params.slug ?? "";
+let all: Record<string, any>[] = [];
+let cats: Record<string, any>[] = [];
+try {
+  [all, cats] = await Promise.all([liveStories(), categories()]);
+} catch (e) {
+  console.error("subject: load failed", e);
+  return unavailable();
+}
+const subject = cats.find((c) => c.slug === slug);
+if (!subject) return new Response(null, { status: 404, statusText: "Not found" });
+const articles = all.filter((s) => s.category === slug);
+const others = cats.filter((c) => c.slug !== slug && all.some((s) => s.category === c.slug));
+---
+<SiteLayout title={`${subject.title} · Subjects`} description={subject.description || `Articles, reports and interviews about ${subject.title.toLowerCase()} from A Mulher de Aço.`}>
+  <header class="page-head gutter wrap">
+    <a class="label sj-back" href="/subjects">← All subjects</a>
+    <p class="kicker">Subject</p>
+    <h1 class="display">{subject.title}</h1>
+    {subject.description && <p class="dek">{subject.description}</p>}
+    <AdminTools actions={[{ label: "Add new article", href: "/admin/stories/new" }]} />
+  </header>
+
+  {articles.length === 0 ? (
+    <section class="gutter wrap section-tight"><p class="dek">No articles in this subject yet. <a class="link" href="/subjects">See every subject</a>.</p></section>
+  ) : (
+    <section class="gutter wrap sj-grid" aria-label={`Articles in ${subject.title}`}>
+      {articles.map((s, i) => (
+        <div data-edit={`/admin/stories/${s._id}`} data-edit-label={s.title}><StoryCard story={s} categoryLabel={subject.title} size={i === 0 && s.featured ? "lead" : "std"} delay={(i % 3) * 90} /></div>
+      ))}
+    </section>
+  )}
+
+  {others.length > 0 && (
+    <nav class="gutter wrap sj-others" aria-label="Other subjects">
+      <p class="kicker">Other subjects</p>
+      <div class="sj-pills">{others.map((c) => <a class="pill" href={`/subjects/${c.slug}`}>{c.title}</a>)}</div>
+    </nav>
+  )}
+  <div class="section-tight"></div>
+</SiteLayout>
+
+<style>
+  .sj-back { text-decoration: none; color: var(--color-muted-foreground); }
+  .sj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 36px; padding-block: 32px; }
+  .sj-grid > :global(div:has(.sc-lead)) { grid-column: 1 / -1; }
+  .sj-others { display: grid; gap: 12px; padding-top: 40px; border-top: 1px solid var(--color-border); }
+  .sj-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 960px) { .sj-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .sj-grid { grid-template-columns: 1fr; } }
+</style>

@@ -126,3 +126,28 @@ npm run test:exposure
 - [ ] Login de um membro da equipe em `/admin/login` → painel; editor não publica, admin publica.
 - [ ] Canonical da Home = `https://www.amulherdeaco.com/`.
 - [ ] Cadeado SSL nas duas versões do domínio.
+
+## 8. Gestão de conteúdo pelo site (Magazine, Events, Podcast, Shop, Subjects) 🔐
+
+Implementado e testado localmente (mocks); nada disso foi aplicado em produção.
+
+1. **Criar a coleção `Podcasts`** (única estrutura nova). Painel → CMS → Criar coleção →
+   ID exatamente `Podcasts`. Permissões iguais às de `Stories` (leitura: equipe/`CMS_EDITOR`;
+   inserir/editar/apagar: equipe). Os campos não precisam ser declarados (a Wix Data aceita os
+   campos que o admin grava), mas declará-los melhora a visão no painel: `title`, `slug`,
+   `status`, `description`, `guestName`, `guestInfo`, `cover`, `audioFile`, `audioUrl`,
+   `videoUrl`, `spotifyUrl`, `appleUrl`, `youtubeUrl`, `otherLinks`, `episodeNumber`, `season`,
+   `duration`, `recordedOn`, `publishAt`, `timeZone`, `featured`, `order`, `seoTitle`,
+   `seoDescription`. Até a coleção existir, a seção Podcast mostra o estado vazio.
+2. **Campos novos em coleções existentes** (sem migração, nada é apagado): Editions
+   (`readUrl`, `purchaseUrl`, `order`), Events (`format`, `category`, `order`), Stories
+   (`excerpt`, `gallery`, `tags`, `ogImage`, `order`). Eventos antigos com `isOnline` continuam
+   aparecendo como "Online".
+3. **Validar com a sessão real de um administrador** (no preview ou no site publicado):
+   - "Add new magazine / event / podcast / article" na página pública → editor → Save draft →
+     Preview → Publish → aparece na página → Unpublish → some → Delete.
+   - "Add new product" em /shop → Save draft (oculto na loja) → Preview → Publish → aparece na
+     loja e vai ao carrinho → Unpublish. **Usar um produto de teste e apagá-lo depois.**
+   - Upload de imagem e de áudio (MP3 até 20 MB) pela biblioteca de mídia.
+   As chamadas à Wix Stores (criar/editar/apagar produto, categorias, estoque) seguem a
+   documentação oficial, mas só foram exercitadas contra dublês — esta validação é obrigatória.

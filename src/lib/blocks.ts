@@ -7,6 +7,7 @@ export type Block =
   | { t: "h3"; text: string }
   | { t: "quote"; text: string; cite?: string }
   | { t: "image"; src: string; alt?: string; caption?: string; credit?: string }
+  | { t: "ul" | "ol"; items: string[] }
   | { t: "hr" };
 
 export const esc = (s: string) =>
@@ -47,6 +48,11 @@ export function renderBlocks(v: any, imgSrc: (src: string, w: number) => string 
           const meta = [b.caption && `<span class="cap">${inline(b.caption)}</span>`, b.credit && `<span class="credit">${esc(b.credit)}</span>`].filter(Boolean).join(" ");
           return `<figure class="inline-figure"><img src="${esc(imgSrc(b.src, 1400))}" alt="${esc(b.alt ?? "")}" loading="lazy" decoding="async" />${meta ? `<figcaption>${meta}</figcaption>` : ""}</figure>`;
         }
+        case "ul":
+        case "ol": {
+          const items = (Array.isArray(b.items) ? b.items : []).filter((x) => typeof x === "string" && x.trim());
+          return items.length ? `<${b.t}>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</${b.t}>` : "";
+        }
         case "hr":
           return `<hr />`;
         default:
@@ -57,7 +63,7 @@ export function renderBlocks(v: any, imgSrc: (src: string, w: number) => string 
     .join("\n");
 }
 
-export const plainText = (v: any) => blocksOf(v).map((b: any) => b.text ?? b.caption ?? "").join(" ");
+export const plainText = (v: any) => blocksOf(v).map((b: any) => b.text ?? (Array.isArray(b.items) ? b.items.join(" ") : b.caption) ?? "").join(" ");
 export const readingMinutes = (v: any) => Math.max(1, Math.ceil(plainText(v).split(/\s+/).filter(Boolean).length / 220));
 
 /** Plain or legacy-HTML text fields (RICH_TEXT from earlier seeds) → safe paragraphs. */

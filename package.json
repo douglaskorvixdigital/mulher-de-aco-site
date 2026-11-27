@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit -p .",
     "build:release": "astro build && node -e \"require('fs').rmSync('dist/server/.dev.vars',{force:true});console.log('removed dist/server/.dev.vars (local secrets never ship)')\"",
     "test:unit": "esbuild tests/unit/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build/unit --out-extension:.js=.mjs --log-level=warning && node --test .test-build/unit/",
-    "test:integration": "esbuild tests/integration/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build/integration --out-extension:.js=.mjs --log-level=warning --alias:@wix/data=./tests/mocks/wix-data.ts --alias:@wix/essentials=./tests/mocks/wix-essentials.ts --alias:@wix/members=./tests/mocks/wix-members.ts --alias:@wix/media=./tests/mocks/wix-media.ts && node --test .test-build/integration/"
+    "test:integration": "esbuild tests/integration/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build/integration --out-extension:.js=.mjs --log-level=warning --alias:@wix/data=./tests/mocks/wix-data.ts --alias:@wix/essentials=./tests/mocks/wix-essentials.ts --alias:@wix/members=./tests/mocks/wix-members.ts --alias:@wix/media=./tests/mocks/wix-media.ts --alias:@wix/stores=./tests/mocks/wix-stores.ts --alias:@wix/categories=./tests/mocks/wix-categories.ts && node --test .test-build/integration/"
   },
   "dependencies": {
     "@fontsource-variable/cinzel": "5.3.0",

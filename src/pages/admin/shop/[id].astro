@@ -1,0 +1,28 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import ProductEditor from "../../../components/admin/ProductEditor";
+import { gate } from "../../../lib/server/gate";
+import { getProduct, shopMeta } from "../../../lib/server/products";
+import { fetchCategories, fetchAllProductsCategoryId } from "../../../wix/storefront/catalog";
+import { toForm } from "../../../lib/product-input";
+import { safeReturn } from "../../../lib/validate";
+
+// Products are commerce: creating and editing them is for administrators.
+const staff = await gate(Astro, "publish");
+if (staff instanceof Response) return staff;
+const isNew = Astro.params.id === "new";
+const raw = isNew ? null : await getProduct(Astro.params.id!);
+if (!isNew && !raw) return new Response(null, { status: 404 });
+const meta = await shopMeta();
+const product = raw ? toForm(raw, { featured: meta.featured.includes(raw._id), order: meta.order[raw._id] ?? null }) : null;
+const [cats, allId] = await Promise.all([fetchCategories().catch(() => []), fetchAllProductsCategoryId().catch(() => null)]);
+const categories = cats.filter((c) => c.id !== allId).map((c) => ({ value: c.id, label: c.name }));
+const returnTo = safeReturn(Astro.url.searchParams.get("return"));
+---
+<AdminLayout title={isNew ? "New product" : product?.name || "Edit product"} section="shop" staff={staff}>
+  <div slot="actions" class="row-gap">
+    {returnTo && <a class="btn btn-quiet" href={returnTo}>← Back to the site</a>}
+    <a class="btn btn-quiet" href="/admin/shop">All products</a>
+  </div>
+  <ProductEditor client:only="react" product={product} categories={categories} returnTo={returnTo} />
+</AdminLayout>

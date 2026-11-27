@@ -42,6 +42,8 @@ const NAV = [
   </head>
   <body class="adm" data-role={staff.role}>
     <a href="#adm-main" class="adm-skip">Skip to content</a>
+    <!-- The shell is its own grid: Wix injects elements into <body> (the plan banner), which must never become grid cells. -->
+    <div class="adm-shell">
     <aside class="adm-side" aria-label="Admin navigation">
       <a href="/admin/dashboard" class="adm-brand"><span class="adm-word">A Mulher <em>de Aço</em></span><span class="adm-tag">Admin</span></a>
       <button type="button" class="adm-menu" aria-expanded="false" aria-controls="adm-nav">Menu</button>
@@ -62,22 +64,25 @@ const NAV = [
       <header class="adm-head"><h1>{title}</h1><slot name="actions" /></header>
       <slot />
     </main>
+    </div>
     <style is:global>
-      body.adm { background: #F5F7FC; color: var(--color-ink); display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100svh; font-size: 15px; }
+      body.adm { background: #F5F7FC; color: var(--color-ink); min-height: 100svh; font-size: 15px; }
+      .adm-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100svh; }
       .adm-skip { position: absolute; left: -9999px; }
       .adm-skip:focus { left: 12px; top: 12px; z-index: 99; background: var(--color-sun); padding: 8px 12px; }
-      .adm-side { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; gap: 16px; padding: 22px 16px; background: #0E2E8F; color: #DCE8FF; overflow-y: auto; }
-      .adm-brand { display: grid; gap: 2px; text-decoration: none; color: #fff; padding: 0 8px 8px; }
-      .adm-word { font-family: var(--font-display); font-variation-settings: "opsz" 28, "SOFT" 50; font-size: 21px; font-weight: 600; }
+      .adm-side { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; gap: 10px; padding: 16px 10px 12px; background: #0E2E8F; color: #DCE8FF; overflow-y: auto; scrollbar-width: none; }
+      .adm-side::-webkit-scrollbar { display: none; }
+      .adm-brand { display: grid; gap: 1px; text-decoration: none; color: #fff; padding: 0 8px 4px; }
+      .adm-word { font-family: var(--font-display); font-variation-settings: "opsz" 28, "SOFT" 50; font-size: 18px; font-weight: 600; }
       .adm-word em { font-weight: 400; }
       .adm-tag { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #FFD98A; }
       .adm-menu { display: none; }
-      .adm-nav { display: grid; gap: 14px; }
-      .adm-g { margin: 0 8px 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #9FB6E6; }
-      .adm-nav a { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: #E6EEFF; }
+      .adm-nav { display: grid; gap: 8px; }
+      .adm-g { margin: 0 8px 2px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #9FB6E6; }
+      .adm-nav a { display: block; padding: 5px 10px; border-radius: 5px; font-size: 14px; line-height: 1.35; text-decoration: none; color: #E6EEFF; }
       .adm-nav a:hover { background: rgba(255, 255, 255, .08); }
       .adm-nav a[aria-current="page"] { background: #fff; color: var(--color-ink); font-weight: 600; }
-      .adm-me { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid rgba(255, 255, 255, .15); font-size: 13px; }
+      .adm-me { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid rgba(255, 255, 255, .15); font-size: 12.5px; }
       .adm-me p { margin: 0 0 6px; display: grid; gap: 2px; }
       .adm-role { color: #FFD98A; }
       .adm-links { display: flex !important; flex-wrap: wrap; gap: 6px; }
@@ -103,7 +108,7 @@ const NAV = [
       .row-gap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .adm .btn { min-height: 40px; padding: 0 16px; font-size: 14px; }
       @media (max-width: 900px) {
-        body.adm { grid-template-columns: 1fr; }
+        .adm-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
         .adm-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
         .adm-menu { display: inline-flex; min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font: inherit; }
         .adm-nav { display: none; width: 100%; }

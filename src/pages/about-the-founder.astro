@@ -6,10 +6,14 @@ import StoryCard from "../components/StoryCard.astro";
 import { siteContent, liveStories } from "../lib/server/content";
 import { textToHtml } from "../lib/blocks";
 import { imgSrc } from "../wix/media";
+import EditorialPhoto from "../components/EditorialPhoto.astro";
+import { MARIA_PHOTOS as P } from "../lib/maria-photos";
 
 const c = await siteContent("founder");
 const series = (await liveStories().catch(() => [])).filter((s) => c.storySeries && s.series === c.storySeries).sort((a, b) => (a.seriesPart ?? 0) - (b.seriesPart ?? 0));
 const portrait = c.portrait ? imgSrc(c.portrait, 900, 1125) : "";
+// Part 2 of her series is where she tells the track-and-field years in her own words.
+const runningPart = series.find((s) => s.seriesPart === 2);
 ---
 <SiteLayout title={`${c.title} — Founder`} description={c.intro}>
   <header class="gutter wrap fd-head">
@@ -22,6 +26,32 @@ const portrait = c.portrait ? imgSrc(c.portrait, 900, 1125) : "";
     {portrait ? <figure class="frame fd-portrait"><img src={portrait} alt={`Portrait of ${c.title}`} width="900" height="1125" /></figure> : <span class="maria fd-maria" role="img" aria-label="Maria Barile on the cover of Edition 01"></span>}
   </header>
   {c.body && <div class="gutter fd-body"><div class="prose" set:html={textToHtml(c.body)} /></div>}
+  <section class="fd-road" aria-labelledby="fd-road-h">
+    <div class="gutter wrap fd-road-a">
+      <EditorialPhoto photo={P.trophy2007} ratio="4 / 5" focus="50% 28%" sizes="(max-width: 900px) 92vw, 46vw" class="fd-lead-photo" />
+      <div class="fd-road-copy">
+        <p class="kicker">Track and field</p>
+        <h2 id="fd-road-h" class="headline fd-road-h">Years on the road</h2>
+        <p class="fd-road-lede serif">Long before the magazine, there were road races, start lines and microphones held in front of the crowd.</p>
+        {runningPart && (
+          <blockquote class="fd-pull">
+            <p>“At road races and track-and-field competitions, I picked up the microphone, told stories, and spoke to the crowd.”</p>
+            <footer><a href={`/stories/${runningPart.slug}`}>Read “{runningPart.title}” <span aria-hidden="true">→</span></a></footer>
+          </blockquote>
+        )}
+      </div>
+    </div>
+    <div class="gutter wrap fd-road-b">
+      <EditorialPhoto photo={P.fog2009} ratio="3 / 4" focus="45% 30%" sizes="(max-width: 600px) 92vw, (max-width: 900px) 46vw, 30vw" />
+      <EditorialPhoto photo={P.cotia2006} ratio="3 / 4" focus="45% 25%" sizes="(max-width: 600px) 92vw, (max-width: 900px) 46vw, 30vw" class="fd-drop" />
+      <EditorialPhoto photo={P.santos2006} ratio="3 / 4" focus="55% 30%" sizes="(max-width: 600px) 92vw, (max-width: 900px) 46vw, 30vw" />
+    </div>
+    <div class="gutter wrap fd-road-c">
+      <EditorialPhoto photo={P.podium} ratio="3 / 2" focus="50% 40%" sizes="(max-width: 900px) 92vw, 60vw" />
+      <EditorialPhoto photo={P.saoBernardo2005} ratio="4 / 5" focus="50% 25%" sizes="(max-width: 900px) 92vw, 30vw" />
+    </div>
+  </section>
+
   {series.length > 0 && (
     <section class="gutter wrap section-tight" aria-labelledby="fd-series">
       <p class="kicker">In her own words</p>
@@ -49,7 +79,24 @@ const portrait = c.portrait ? imgSrc(c.portrait, 900, 1125) : "";
   .fd-body { display: grid; justify-items: center; padding-block: 32px 72px; }
   .fd-h2 { font-size: clamp(30px, 3.4vw, 48px); margin: 10px 0 32px; }
   .fd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+  .fd-road { display: grid; gap: clamp(40px, 6vw, 88px); padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid var(--color-border); }
+  .fd-road-a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6vw; align-items: center; }
+  .fd-road-copy { display: grid; gap: 18px; max-width: 46ch; }
+  .fd-road-copy > * { margin: 0; }
+  .fd-road-h { font-size: clamp(34px, 4.2vw, 60px); }
+  .fd-road-lede { font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; color: var(--color-ink); }
+  .fd-pull { margin: 8px 0 0; padding-left: 22px; border-left: 2px solid var(--color-gold); }
+  .fd-pull p { margin: 0 0 12px; font: italic 400 clamp(20px, 1.9vw, 26px)/1.4 var(--font-display); color: var(--color-royal); }
+  .fd-pull a { font: 600 14px/1 var(--font-sans); color: var(--color-royal); text-decoration: none; }
+  .fd-pull a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .fd-road-b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 36px); align-items: start; }
+  .fd-road-b .fd-drop { margin-top: clamp(32px, 6vw, 96px); }
+  .fd-road-c { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(16px, 2.4vw, 36px); align-items: end; }
   .fd-cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
   .fd-cta p { margin: 0; font-size: clamp(22px, 2.4vw, 32px); max-width: 30ch; }
-  @media (max-width: 900px) { .fd-head, .fd-grid { grid-template-columns: 1fr; } .fd-maria { max-width: 280px; } }
+  @media (max-width: 900px) {
+    .fd-head, .fd-grid, .fd-road-a, .fd-road-c { grid-template-columns: 1fr; } .fd-maria { max-width: 280px; }
+    .fd-road-b { grid-template-columns: 1fr 1fr; } .fd-road-b > :first-child { grid-column: 1 / -1; } .fd-road-b .fd-drop { margin-top: 0; }
+  }
+  @media (max-width: 600px) { .fd-road-b { grid-template-columns: 1fr; } }
 </style>

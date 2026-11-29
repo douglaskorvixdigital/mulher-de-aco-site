@@ -4,7 +4,8 @@
 import CartButton from "../components/storefront/CartButton";
 import CartDrawer from "../components/storefront/CartDrawer";
 import NewsletterForm from "../components/NewsletterForm.astro";
-import { NAV, PARTICIPATE, LEGAL, LANGUAGES } from "../lib/site";
+import { NAV, PARTICIPATE, LEGAL, LANGUAGES, SOCIAL } from "../lib/site";
+import SocialLinks from "../components/SocialLinks.astro";
 import { siteContent } from "../lib/server/content";
 import "../styles/global.css";
 // (perf) the display face sets every page's first headline: fetch it with the HTML
@@ -42,7 +43,7 @@ const orgLd = {
   url: origin,
   logo: `${origin}/favicon.svg`,
   email: settings.editorialEmail,
-  ...(settings.social?.length ? { sameAs: settings.social.map((s: any) => s.url) } : {}),
+  sameAs: [...new Set([...SOCIAL.map((s) => s.url), ...(settings.social ?? []).map((s: any) => s.url).filter(Boolean)])],
 };
 ---
 
@@ -184,11 +185,15 @@ const orgLd = {
           <a href={`mailto:${settings.editorialEmail}`}>{settings.editorialEmail}</a>
           {settings.generalEmail && <a href={`mailto:${settings.generalEmail}`}>{settings.generalEmail}</a>}
           {settings.phone && <a href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>{settings.phone}</a>}
-          {settings.social?.map((s: any) => <a href={s.url} rel="noopener" target="_blank">{s.label}</a>)}
+          {settings.social?.filter((s: any) => !SOCIAL.some((o) => o.url === s.url)).map((s: any) => <a href={s.url} rel="noopener noreferrer" target="_blank">{s.label}</a>)}
         </div>
       </div>
+      <div class="gutter wrap f-social">
+        <p class="eyebrow">Follow A Mulher de Aço</p>
+        <SocialLinks />
+      </div>
       <div class="gutter wrap f-legal">
-        <p>© {new Date().getFullYear()} A Mulher de Aço — The Woman of Steel</p>
+        <p>© {new Date().getFullYear()} A Mulher de Aço Global. All rights reserved.</p>
         <nav aria-label="Legal">{LEGAL.map((l) => <a href={l.href}>{l.label}</a>)}<a href="/admin/login" class="f-admin" rel="nofollow">Admin login</a></nav>
       </div>
     </footer>
@@ -271,6 +276,8 @@ const orgLd = {
       .f-col { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-width: 0; }
       .f-col a { text-decoration: none; color: #DCE8FF; overflow-wrap: anywhere; }
       .f-col a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+      .f-social { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding-block: 28px; border-top: 1px solid rgba(255, 255, 255, .18); }
+      .f-social .eyebrow { margin: 0; }
       .f-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 24px 36px; border-top: 1px solid rgba(255, 255, 255, .18); font-size: 13px; color: #C9D8F7; }
       .f-legal p { margin: 0; }
       .f-legal nav { display: flex; flex-wrap: wrap; gap: 18px; }

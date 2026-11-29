@@ -8,6 +8,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import Intro from "../components/intro/Intro.astro";
 import StoryCard from "../components/StoryCard.astro";
 import NewsletterForm from "../components/NewsletterForm.astro";
+import EditorialPhoto from "../components/EditorialPhoto.astro";
+import { MARIA_PHOTOS } from "../lib/maria-photos";
 import { siteContent, liveStories, liveEditions, liveEvents, liveWomen, livePartners, categories } from "../lib/server/content";
 import { getStaff } from "../lib/server/staff";
 import { iso } from "../lib/server/cms";
@@ -18,6 +20,7 @@ import type { ProductSummary } from "../wix/storefront/types";
 const previewDraft = Astro.url.searchParams.get("preview") === "draft" && !!(await getStaff());
 const home = await siteContent("home", previewDraft ? "draft" : "published");
 const settings = await siteContent("settings");
+const founder = await siteContent("founder");
 
 const safe = async <T,>(p: Promise<T>, fallback: T): Promise<T> => { try { return await p; } catch (e) { console.error("home section failed", e); return fallback; } };
 const [stories, editions, events, women, partners, cats, products] = await Promise.all([
@@ -82,6 +85,20 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
         <a class="link-draw label mission-link" href="/mission-vision">Mission &amp; vision</a>
       </section>
     )}
+
+    <section class="h-founder gutter wrap section" aria-labelledby="hf-title">
+      <div class="hf-photos">
+        <EditorialPhoto photo={MARIA_PHOTOS.trophy2007} ratio="4 / 5" focus="50% 28%" sizes="(max-width: 900px) 92vw, 34vw" class="hf-main" />
+        <EditorialPhoto photo={MARIA_PHOTOS.fog2009} ratio="3 / 4" focus="45% 30%" sizes="(max-width: 900px) 44vw, 18vw" class="hf-side" />
+      </div>
+      <div class="hf-copy">
+        <p class="kicker">The founder</p>
+        <h2 id="hf-title" class="headline hf-title">{founder.title}</h2>
+        {founder.role && <p class="hf-role serif"><em>{founder.role}</em></p>}
+        <p class="hf-text serif">Before the magazine, there were road races, start lines and microphones held in front of the crowd.</p>
+        <a class="btn btn-royal" href="/about-the-founder">Her story <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </section>
 
     {sections.map((id: string) => {
       if (id === "edition" && edition) return (
@@ -251,6 +268,15 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
   .home-preview { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 12px var(--gutter); background: #FFF4D6; color: #5A3A00; font-size: 14px; border-top: 1px solid #F0D58C; }
   .home-preview a { color: inherit; font-weight: 600; }
   .home section { position: relative; }
+  .h-founder { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 6vw; align-items: center; }
+  .hf-photos { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(14px, 2vw, 28px); align-items: end; }
+  .hf-side { margin-bottom: clamp(40px, 8vw, 120px); }
+  .hf-copy { display: grid; gap: 16px; justify-items: start; max-width: 44ch; }
+  .hf-copy > * { margin: 0; }
+  .hf-title { font-size: clamp(38px, 4.6vw, 68px); }
+  .hf-role { font-size: 20px; color: var(--color-gold-ink); }
+  .hf-text { font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; }
+  @media (max-width: 900px) { .h-founder { grid-template-columns: 1fr; } .hf-side { margin-bottom: 0; } }
   .sec-title { margin: 8px 0 0; font-size: clamp(38px, 5vw, 76px); line-height: 1; }
   .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 48px; }
   .mask { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }

@@ -49,3 +49,12 @@ export const LANGUAGES = [
 
 export const translateUrl = (pageUrl: string, lang: string) =>
   `https://translate.google.com/translate?sl=en&tl=${encodeURIComponent(lang)}&u=${encodeURIComponent(pageUrl)}`;
+
+/** Official social profiles — the single source for the footer icons and the Organization JSON-LD.
+ *  URLs exactly as supplied by the client; add a network here (with its icon in SocialLinks.astro)
+ *  only when there is a real, verified profile. */
+export const SOCIAL = [
+  { id: "facebook", label: "Facebook", url: "https://www.facebook.com/share/1fLnsvXbNf/?mibextid=wwXIfr" },
+  { id: "instagram", label: "Instagram", url: "https://www.instagram.com/marrym88production?knvt=MWY5ZXpyZ3dsMWxwbw==" },
+  { id: "youtube", label: "YouTube", url: "https://youtube.com/@mariaalves-m5u?si=LejaZradm2fxkwDU" },
+] as const;

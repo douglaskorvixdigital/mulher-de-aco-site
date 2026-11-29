@@ -1,0 +1,36 @@
+---
+// One photograph with its caption and credit, as a magazine prints it. Responsive WebP (srcset),
+// intrinsic width/height (no layout shift), lazy unless `eager`. `focus` sets object-position for
+// crops so faces and race numbers stay in frame.
+import { photoSrc, photoSrcSet, type MariaPhoto } from "../lib/maria-photos";
+interface Props { photo: MariaPhoto; sizes: string; ratio?: string; focus?: string; eager?: boolean; class?: string }
+const { photo: p, sizes, ratio, focus = "50% 30%", eager = false, class: cls } = Astro.props;
+---
+<figure class:list={["ep", cls]} style={ratio ? `--ep-ratio:${ratio}` : undefined}>
+  <div class="ep-frame frame">
+    <img
+      src={photoSrc(p)}
+      srcset={photoSrcSet(p)}
+      sizes={sizes}
+      width={p.width}
+      height={p.height}
+      alt={p.alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      fetchpriority={eager ? "high" : undefined}
+      style={`object-position:${focus}`}
+    />
+  </div>
+  <figcaption class="ep-cap">
+    <span>{p.caption}</span>
+    {p.credit && <span class="ep-credit">{p.credit}</span>}
+  </figcaption>
+</figure>
+
+<style>
+  .ep { margin: 0; display: grid; gap: 12px; min-width: 0; }
+  .ep-frame { aspect-ratio: var(--ep-ratio, auto); border-radius: 2px; }
+  .ep-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ep-cap { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 500 13px/1.45 var(--font-sans); color: var(--color-ink); }
+  .ep-credit { color: var(--color-muted-foreground); font-weight: 400; }
+</style>

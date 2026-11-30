@@ -61,6 +61,14 @@ const SEO: Field[] = [
 const ORDER: Field = { key: "order", label: "Display order", type: "number", side: true, help: "Lower numbers appear first. Leave empty to sort by date." };
 const ZONES = ["", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Sao_Paulo", "Europe/Lisbon", "Europe/London", "Europe/Rome", "Europe/Paris", "UTC"].map((z) => ({ value: z, label: z || "—" }));
 
+/** Where a cover is cropped around; the positions are in cover.ts. */
+export const COVER_FOCUS = [
+  { value: "", label: "Centre" },
+  { value: "top", label: "Top (faces near the top)" },
+  { value: "upper", label: "Upper part" },
+  { value: "bottom", label: "Lower part" },
+];
+
 export const KINDS = [
   { value: "article", label: "Article" },
   { value: "reportage", label: "Reportage" },
@@ -98,6 +106,7 @@ export const MODULES: Record<string, Module> = {
       { key: "language", label: "Language", type: "select", side: true, options: [{ value: "en", label: "English" }, { value: "pt-BR", label: "Português" }, { value: "es", label: "Español" }] },
       { key: "originalLanguage", label: "Original language", type: "select", side: true, options: [{ value: "", label: "—" }, { value: "pt-BR", label: "Português" }, { value: "es", label: "Español" }, { value: "en", label: "English" }] },
       { key: "cover", label: "Cover image", type: "image", side: true },
+      { key: "coverFocus", label: "Cover crop", type: "select", side: true, options: COVER_FOCUS, help: "Which part of the photo must stay visible when it is cropped." },
       { key: "coverAlt", label: "Cover alt text", type: "text", side: true, help: "Describe the image for people who can't see it." },
       { key: "coverCaption", label: "Cover caption", type: "text", side: true },
       { key: "coverCredit", label: "Cover credit", type: "text", side: true, help: "Photographer or source. Never guess." },

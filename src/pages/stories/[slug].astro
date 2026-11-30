@@ -9,6 +9,7 @@ import { renderBlocks, readingMinutes, lines, inline, esc } from "../../lib/bloc
 import { KINDS, STATUS_LABEL } from "../../lib/modules";
 import { imgSrc } from "../../wix/media";
 import { unavailable } from "../../lib/server/unavailable";
+import { coverImage } from "../../lib/cover";
 import AdminTools from "../../components/AdminTools.astro";
 
 const { slug = "" } = Astro.params;
@@ -32,7 +33,8 @@ const kind = KINDS.find((k) => k.value === story.kind)?.label;
 const date = iso(story.publishAt);
 const dateLabel = date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(date)) : "";
 const minutes = story.readingMinutes || readingMinutes(body);
-const cover = story.cover ? imgSrc(story.cover, 1800, 1100) : "";
+const coverImg = coverImage(story, { width: 1800, height: 1100 });
+const cover = coverImg?.src ?? "";
 const sources = lines(story.sources);
 const tags = lines(story.tags).slice(0, 20);
 const gallery = lines(story.gallery).slice(0, 30);
@@ -99,9 +101,9 @@ const ld = {
       )}
     </header>
 
-    {cover && (
+    {coverImg && (
       <figure class="s-cover gutter wrap">
-        <img src={cover} alt={story.coverAlt ?? ""} width="1800" height="1100" fetchpriority="high" />
+        <img src={coverImg.src} srcset={coverImg.srcset} sizes={coverImg.srcset && "(max-width: 1400px) 92vw, 1300px"} alt={story.coverAlt ?? ""} width={coverImg.width} height={coverImg.height} fetchpriority="high" style={`object-position:${coverImg.position}`} />
         {(story.coverCaption || story.coverCredit) && <figcaption class="meta">{story.coverCaption}{story.coverCredit && <span> · {story.coverCredit}</span>}</figcaption>}
       </figure>
     )}
@@ -195,7 +197,8 @@ const ld = {
   .s-meta strong { color: var(--color-ink); font-weight: 600; }
   .s-lang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
   .s-cover { margin: 0 auto 64px; }
-  .s-cover img { width: 100%; height: auto; max-height: 82vh; object-fit: cover; border-radius: 2px; }
+  .s-cover img { display: block; width: 100%; height: auto; aspect-ratio: 18 / 11; max-height: 82vh; object-fit: cover; border-radius: 2px; }
+  @media (max-width: 600px) { .s-cover img { aspect-ratio: 4 / 5; } }
   .s-cover figcaption { margin-top: 10px; }
   .s-body-wrap { display: grid; justify-items: center; padding-bottom: 72px; }
   .s-body { width: 100%; }

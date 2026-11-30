@@ -1,17 +1,18 @@
 ---
-import { imgSrc } from "../wix/media";
+import { coverImage } from "../lib/cover";
 import { iso } from "../lib/server/cms";
 import { KINDS } from "../lib/modules";
 interface Props { story: Record<string, any>; categoryLabel?: string; size?: "lead" | "std"; delay?: number }
 const { story, categoryLabel, size = "std", delay = 0 } = Astro.props;
-const img = story.cover ? imgSrc(story.cover, size === "lead" ? 1400 : 800, size === "lead" ? 1000 : 1000) : "";
+const img = coverImage(story, size === "lead" ? { width: 1400, height: 1000 } : { width: 800, height: 1000 });
+const sizes = size === "lead" ? "(max-width: 960px) 92vw, 60vw" : "(max-width: 600px) 92vw, (max-width: 960px) 46vw, 32vw";
 const kind = KINDS.find((k) => k.value === story.kind)?.label;
 const date = iso(story.publishAt);
 const dateLabel = date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(date)) : "";
 ---
 <a href={`/stories/${story.slug}`} class:list={["story-card", `sc-${size}`]} data-reveal style={`--d:${delay}ms`}>
   <div class="frame">
-    {img ? <img src={img} alt={story.coverAlt ?? ""} loading="lazy" decoding="async" /> : <div class="plate-type" aria-hidden="true"><span>{story.title}</span></div>}
+    {img ? <img src={img.src} srcset={img.srcset} sizes={img.srcset && sizes} width={img.width} height={img.height} alt={story.coverAlt ?? ""} loading={size === "lead" ? "eager" : "lazy"} decoding="async" style={`object-position:${img.position}`} /> : <div class="plate-type" aria-hidden="true"><span>{story.title}</span></div>}
   </div>
   <p class="kicker">{[categoryLabel, kind].filter(Boolean).join(" · ") || "Story"}</p>
   <h3 class="headline">{story.title}</h3>

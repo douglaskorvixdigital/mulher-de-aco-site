@@ -212,7 +212,7 @@ function Picker({ kind = "image", onPick, onClose }: { kind?: "image" | "audio";
   }, [onClose]);
   return (
     <div className="ee-modal" role="dialog" aria-modal="true" aria-label={kind === "audio" ? "Choose an audio file" : "Choose an image"} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="ee-modal-box"><MediaLibrary kind={kind} onPick={(file) => onPick(file.url)} onClose={onClose} /></div>
+      <div className="ee-modal-box"><MediaLibrary kind={kind} onPick={(file) => onPick(kind === "image" && file.width && file.height && !file.url.includes("#") ? `${file.url}#originWidth=${file.width}&originHeight=${file.height}` : file.url)} onClose={onClose} /></div>
     </div>
   );
 }

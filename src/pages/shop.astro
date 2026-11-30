@@ -25,7 +25,7 @@ try {
     <p class="kicker">Shop</p>
     <h1 class="display">Editions &amp; books</h1>
     <p class="dek">Printed editions of the magazine and publications from A Mulher de Aço.</p>
-    <AdminTools actions={[{ label: "Add new product", href: "/admin/shop/new" }, { label: "Manage products", href: "/admin/shop" }]} />
+    <AdminTools />
   </header>
   <div class="gutter wrap shop-body">
     <ShopView client:load initialProducts={products} initialCategories={categories} />

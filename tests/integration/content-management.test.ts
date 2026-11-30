@@ -1,5 +1,5 @@
 // Integration tests for the content-management upgrade: the real endpoint code (podcasts through
-// the shared items API, products on the Wix Stores double, /api/admin/me, audio uploads) runs
+// the shared items API, products on the Wix Stores double, /api/admin/tools, audio uploads) runs
 // against in-memory doubles of the Wix SDK. They prove the server-side rules — who may do what,
 // validation, drafts, CSRF — without a real login. They do NOT prove the real Wix member login or
 // that Wix accepts the calls; that needs a staff member signed in on a preview.
@@ -10,7 +10,7 @@ import { catalog, calls, resetCatalog } from "../mocks/wix-stores";
 import { categoryCalls } from "../mocks/wix-categories";
 import * as create from "../../src/pages/api/admin/items/[module]/index";
 import * as item from "../../src/pages/api/admin/items/[module]/[id]";
-import * as me from "../../src/pages/api/admin/me";
+import * as tools from "../../src/pages/api/admin/tools";
 import * as products from "../../src/pages/api/admin/products/index";
 import * as product from "../../src/pages/api/admin/products/[id]";
 import * as media from "../../src/pages/api/admin/media";
@@ -48,12 +48,24 @@ beforeEach(() => {
 });
 
 // ── who is looking ─────────────────────────────────────────────────────────────────────────
-test("/api/admin/me: visitors get 401 (no buttons); staff get their role", async () => {
-  assert.equal((await call(me.GET, "GET", "/api/admin/me", { headers: { "x-mda-admin": "" } })).status, 401);
+const toolsFor = async (path: string) => out(await call(tools.GET, "GET", "/api/admin/tools?path=" + encodeURIComponent(path), { headers: { "x-mda-admin": "" } }));
+test("/api/admin/tools: visitors get 401 and nothing else; staff get the page's buttons and edit links", async () => {
+  const anon = await toolsFor("/magazine");
+  assert.equal(anon.status, 401);
+  assert.deepEqual(Object.keys(anon.body), ["error"]);
   as(EDITOR);
-  const r = await out(await call(me.GET, "GET", "/api/admin/me", { headers: { "x-mda-admin": "" } }));
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.body, { name: "Eve", role: "editor", canPublish: false });
+  const list = await toolsFor("/magazine");
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body, { name: "Eve", actions: [{ label: "Add new magazine", href: "/admin/editions/new" }], edit: { "/magazine/e-01": "/admin/editions/e1" } });
+  assert.deepEqual((await toolsFor("/magazine/e-01")).body.actions[0], { label: "Edit this edition", href: "/admin/editions/e1" });
+  assert.deepEqual((await toolsFor("/events")).body.actions.map((x: any) => x.label), ["Add new event", "Add new podcast"]);
+  assert.deepEqual((await toolsFor("/subjects")).body.actions.map((x: any) => x.label), ["Add new article"]);
+  assert.deepEqual((await toolsFor("/shop")).body.actions, [], "products are for administrators");
+  assert.deepEqual((await toolsFor("/about")).body.actions, []);
+  as(ADMIN);
+  assert.deepEqual((await toolsFor("/shop")).body.actions.map((x: any) => x.href), ["/admin/shop/new", "/admin/shop"]);
+  resetCatalog([{ _id: "p9", slug: "edition-02", name: "Edition 02", revision: "1" }]);
+  assert.equal((await toolsFor("/products/edition-02")).body.actions[0].href, "/admin/shop/p9");
 });
 
 // ── podcasts (a new module on the shared, already-tested workflow) ────────────────────────────

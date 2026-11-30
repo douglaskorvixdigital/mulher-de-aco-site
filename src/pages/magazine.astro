@@ -25,13 +25,13 @@ const coverOf = (e: Record<string, any>, w = 900) => (e.cover ? imgSrc(e.cover, 
     <p class="kicker">Quarterly · International</p>
     <h1 class="display">The Magazine</h1>
     <p class="dek">Every edition of A Mulher de Aço — The Woman of Steel, and how to get your copy.</p>
-    <AdminTools actions={[{ label: "Add new magazine", href: "/admin/editions/new" }]} />
+    <AdminTools />
   </header>
 
   {failed && <section class="gutter wrap section-tight"><p class="notice notice-err">The editions couldn't be loaded right now. Please try again in a moment.</p></section>}
 
   {featured && (
-    <section class="gutter wrap mg-feat section-tight" aria-labelledby="mg-f" data-edit={`/admin/editions/${featured._id}`} data-edit-label={featured.issueLabel ?? featured.title}>
+    <section class="gutter wrap mg-feat section-tight" aria-labelledby="mg-f" data-item={`/magazine/${featured.slug}`}>
       <a class="mg-cover" href={`/magazine/${featured.slug}`}>
         {coverOf(featured) ? <img src={coverOf(featured)} alt={`Cover of ${featured.issueLabel ?? featured.title}`} width="612" height="807" /> : <span class="plate-type"><span>{featured.issueLabel ?? featured.title}</span></span>}
       </a>
@@ -58,7 +58,7 @@ const coverOf = (e: Record<string, any>, w = 900) => (e.cover ? imgSrc(e.cover, 
       <h2 id="mg-a" class="headline mg-h2">All editions</h2>
       <ul class="mg-grid">
         {archive.map((e) => (
-          <li data-edit={`/admin/editions/${e._id}`} data-edit-label={e.issueLabel ?? e.title}><a href={`/magazine/${e.slug}`} class="mg-item">
+          <li data-item={`/magazine/${e.slug}`}><a href={`/magazine/${e.slug}`} class="mg-item">
             <span class="frame mg-item-cover">{coverOf(e, 500) ? <img src={coverOf(e, 500)} alt="" loading="lazy" /> : <span class="plate-type"><span>{e.issueLabel ?? e.title}</span></span>}</span>
             <span class="headline mg-item-t">{e.issueLabel ?? e.title}</span>
             <span class="meta">{month(e.publishDate) || year(e.publishDate)}</span>

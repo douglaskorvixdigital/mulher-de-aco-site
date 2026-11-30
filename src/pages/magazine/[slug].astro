@@ -61,7 +61,7 @@ const ld = {
             {isHttps(item.readUrl) && <a href={item.readUrl} class="btn btn-line" target="_blank" rel="noopener">Read online <span class="sr-only">(opens in a new tab)</span></a>}
             <a href="/partnerships#inquiry" class="btn btn-line">Advertise in the next edition</a>
           </div>
-          <AdminTools actions={[{ label: "Edit this edition", href: `/admin/editions/${item._id}` }, { label: "Add new magazine", href: "/admin/editions/new" }]} />
+          <AdminTools />
         </div>
       </div>
     </div>

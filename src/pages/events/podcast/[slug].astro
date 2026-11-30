@@ -68,7 +68,7 @@ const ld = {
             {links.map((l) => <li><a href={l.url} target="_blank" rel="noopener">{l.label} <span aria-hidden="true">↗</span></a></li>)}
           </ul>
         )}
-        <AdminTools actions={[{ label: "Edit this episode", href: `/admin/podcasts/${p._id}` }, { label: "Add new podcast", href: "/admin/podcasts/new" }]} />
+        <AdminTools />
       </div>
     </div>
 

@@ -88,7 +88,7 @@ const ld = {
         {kind && <span>{kind}</span>}
         <span>{minutes} min read</span>
       </p>
-      <AdminTools actions={[{ label: "Edit this article", href: `/admin/stories/${story._id}` }, { label: "Add new article", href: "/admin/stories/new" }]} />
+      <AdminTools />
       {story.originalBody?.blocks?.length > 0 && (
         <nav class="s-lang" aria-label="Read this story in">
           <a class="pill" href={Astro.url.pathname + (preview ? "?preview=1" : "")} aria-current={!original ? "true" : undefined} lang="en">English</a>

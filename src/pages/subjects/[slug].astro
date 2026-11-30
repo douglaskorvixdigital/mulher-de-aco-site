@@ -26,7 +26,7 @@ const others = cats.filter((c) => c.slug !== slug && all.some((s) => s.category 
     <p class="kicker">Subject</p>
     <h1 class="display">{subject.title}</h1>
     {subject.description && <p class="dek">{subject.description}</p>}
-    <AdminTools actions={[{ label: "Add new article", href: "/admin/stories/new" }]} />
+    <AdminTools />
   </header>
 
   {articles.length === 0 ? (
@@ -34,7 +34,7 @@ const others = cats.filter((c) => c.slug !== slug && all.some((s) => s.category 
   ) : (
     <section class="gutter wrap sj-grid" aria-label={`Articles in ${subject.title}`}>
       {articles.map((s, i) => (
-        <div data-edit={`/admin/stories/${s._id}`} data-edit-label={s.title}><StoryCard story={s} categoryLabel={subject.title} size={i === 0 && s.featured ? "lead" : "std"} delay={(i % 3) * 90} /></div>
+        <div data-item={`/stories/${s.slug}`}><StoryCard story={s} categoryLabel={subject.title} size={i === 0 && s.featured ? "lead" : "std"} delay={(i % 3) * 90} /></div>
       ))}
     </section>
   )}

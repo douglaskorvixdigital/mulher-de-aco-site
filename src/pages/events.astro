@@ -28,7 +28,7 @@ const cat = (e: Record<string, any>) => EVENT_CATEGORY[e.category as string] ?? 
     <p class="kicker">Gatherings</p>
     <h1 class="display">Events</h1>
     <p class="dek">Launches, conversations and gatherings of the magazine and its community — and the podcast.</p>
-    <AdminTools actions={[{ label: "Add new event", href: "/admin/events/new" }, { label: "Add new podcast", href: "/admin/podcasts/new" }]} />
+    <AdminTools />
   </header>
 
   {failed && <section class="gutter wrap section-tight"><p class="notice notice-err">Events couldn't be loaded right now. Please try again in a moment.</p></section>}
@@ -38,7 +38,7 @@ const cat = (e: Record<string, any>) => EVENT_CATEGORY[e.category as string] ?? 
     {data.upcoming.length > 0 ? (
       <ul class="ev-list">
         {data.upcoming.map((e) => (
-          <li data-reveal data-edit={`/admin/events/${e._id}`} data-edit-label={e.title}>
+          <li data-reveal data-item={`/events/${e.slug}`}>
             <a href={`/events/${e.slug}`} class="ev-row">
               <span class="ev-date"><span class="numeral">{f(e.startDate, { day: "2-digit" })}</span><span class="label">{f(e.startDate, { month: "short", year: "numeric" })}</span></span>
               <span class="ev-main">{(cat(e) || e.featured) && <span class="kicker">{[e.featured && "Featured", cat(e)].filter(Boolean).join(" · ")}</span>}<span class="headline ev-t">{e.title}</span>{e.subtitle && <span class="ev-sub">{e.subtitle}</span>}<span class="meta">{[where(e), e.startTime && `${e.startTime}${e.timeZone ? ` (${e.timeZone.split("/").pop()?.replace("_", " ")})` : ""}`].filter(Boolean).join(" · ")}</span></span>
@@ -77,7 +77,7 @@ const cat = (e: Record<string, any>) => EVENT_CATEGORY[e.category as string] ?? 
       <h2 id="ev-past" class="headline ev-h2">Past events</h2>
       <ul class="ev-list ev-past">
         {data.past.map((e) => (
-          <li data-edit={`/admin/events/${e._id}`} data-edit-label={e.title}><a href={`/events/${e.slug}`} class="ev-row">
+          <li data-item={`/events/${e.slug}`}><a href={`/events/${e.slug}`} class="ev-row">
             <span class="ev-date"><span class="numeral">{f(e.startDate, { day: "2-digit" })}</span><span class="label">{f(e.startDate, { month: "short", year: "numeric" })}</span></span>
             <span class="ev-main"><span class="headline ev-t">{e.title}</span><span class="meta">{where(e)}</span></span>
             <span class="ev-arr" aria-hidden="true">→</span>

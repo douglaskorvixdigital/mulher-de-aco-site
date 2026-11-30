@@ -58,6 +58,6 @@ const metaDescription = plain ? (plain.length > 160 ? plain.slice(0, 157).replac
 <SiteLayout legacy title={product.name} description={metaDescription} noindex={previewing}>
   <SEO.Tags seoTagsServiceConfig={seoTagsServiceConfig} slot="seo-tags" />
   {previewing && <p class="notice notice-info" role="note"><strong>Preview</strong> — this product is a draft and hidden from the shop. Adding it to the cart won't work until it is published.</p>}
-  <AdminTools actions={[{ label: "Edit this product", href: `/admin/shop/${product.id}` }, { label: "Add new product", href: "/admin/shop/new" }]} />
+  <AdminTools />
   <ProductDetailView client:load initial={product} />
 </SiteLayout>

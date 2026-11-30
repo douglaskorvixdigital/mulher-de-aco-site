@@ -32,7 +32,7 @@ const PER = 3;
     <p class="kicker">The editorial</p>
     <h1 class="display">Subjects</h1>
     <p class="dek">Articles, reports, interviews and features — organised by the subjects that shape the lives of women across borders.</p>
-    <AdminTools actions={[{ label: "Add new article", href: "/admin/stories/new" }]} />
+    <AdminTools />
   </header>
 
   {failed ? (
@@ -54,7 +54,7 @@ const PER = 3;
 
       {lead && (
         <section class="gutter wrap sj-lead" aria-label="Featured article">
-          <div data-edit={`/admin/stories/${lead._id}`} data-edit-label={lead.title}>
+          <div data-item={`/stories/${lead.slug}`}>
             <StoryCard story={lead} categoryLabel={catLabel(lead.category)} size="lead" />
           </div>
         </section>
@@ -69,7 +69,7 @@ const PER = 3;
           {c.description && <p class="sj-desc serif">{c.description}</p>}
           <div class="sj-grid">
             {c.articles.slice(0, PER).map((s, i) => (
-              <div data-edit={`/admin/stories/${s._id}`} data-edit-label={s.title}><StoryCard story={s} categoryLabel={c.title} delay={i * 90} /></div>
+              <div data-item={`/stories/${s.slug}`}><StoryCard story={s} categoryLabel={c.title} delay={i * 90} /></div>
             ))}
           </div>
         </section>
@@ -80,7 +80,7 @@ const PER = 3;
           <div class="sj-sec-head"><h2 id="sj-more" class="headline sj-h2">{subjects.length ? "More articles" : "Articles"}</h2></div>
           <div class="sj-grid">
             {uncategorised.map((s, i) => (
-              <div data-edit={`/admin/stories/${s._id}`} data-edit-label={s.title}><StoryCard story={s} delay={(i % 3) * 90} /></div>
+              <div data-item={`/stories/${s.slug}`}><StoryCard story={s} delay={(i % 3) * 90} /></div>
             ))}
           </div>
         </section>

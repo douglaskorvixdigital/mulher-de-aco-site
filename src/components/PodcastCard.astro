@@ -15,7 +15,7 @@ const text = String(p.description ?? "").replace(/\s+/g, " ").trim();
 const excerpt = text.length > (lead ? 320 : 180) ? text.slice(0, lead ? 317 : 177).replace(/\s+\S*$/, "") + "…" : text;
 const href = `/events/podcast/${p.slug}`;
 ---
-<article class:list={["pc", lead && "pc-lead"]} data-edit={`/admin/podcasts/${p._id}`} data-edit-label={p.title}>
+<article class:list={["pc", lead && "pc-lead"]} data-item={`/events/podcast/${p.slug}`}>
   <a class="pc-cover frame" href={href} tabindex="-1" aria-hidden="true">
     {cover ? <img src={cover} alt="" loading="lazy" /> : <span class="plate-type"><span>{p.title}</span></span>}
   </a>

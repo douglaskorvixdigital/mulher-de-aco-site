@@ -55,7 +55,7 @@ const ld = {
           {e.externalUrl && <a class="btn btn-line" href={e.externalUrl} target="_blank" rel="noopener">More information</a>}
         </div>
       )}
-      <AdminTools actions={[{ label: "Edit this event", href: `/admin/events/${e._id}` }, { label: "Add new event", href: "/admin/events/new" }]} />
+      <AdminTools />
     </header>
     {image && <figure class="gutter wrap evd-img"><img src={image} alt="" width="1600" height="1000" /></figure>}
     {e.description && !/\[placeholder\]/i.test(String(e.description)) && <div class="gutter evd-body"><div class="prose" set:html={paragraphs(e.description)} /></div>}

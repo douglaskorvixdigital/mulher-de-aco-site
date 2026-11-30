@@ -71,15 +71,15 @@ export default function ShopView(props: {
 }
 
 function Tile({ p }: { p: ProductSummary }) {
-  const img = imgAttrs(p.imageUrl, "(min-width: 1024px) 25vw, 50vw", 0.75);
+  const img = imgAttrs(p.imageUrl, "(min-width: 1024px) 25vw, 50vw", 9 / 7) // upright covers;
   const price = p.fromPrice ? `From ${p.price}` : p.price !== p.maxPrice ? `${p.price} – ${p.maxPrice}` : p.price;
   return (
     <li className="relative flex flex-col gap-3">
       <a href={`/products/${p.slug}`} className="flex flex-col gap-3 text-foreground no-underline">
         {"src" in img ? (
-          <img {...img} alt={p.name} className="aspect-[3/4] w-full rounded-lg object-cover" />
+          <img {...img} alt={p.name} className="aspect-[7/9] w-full rounded-lg object-cover" />
         ) : (
-          <div className="aspect-[3/4] w-full rounded-lg bg-secondary" aria-hidden="true" />
+          <div className="aspect-[7/9] w-full rounded-lg bg-secondary" aria-hidden="true" />
         )}
         {p.ribbons.length ? (
           <div className="flex flex-wrap gap-1">

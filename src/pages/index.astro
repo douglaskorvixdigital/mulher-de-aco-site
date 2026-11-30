@@ -238,7 +238,7 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
             <ul class="h-shop-list">
               {products.map((p) => (
                 <li data-reveal><a href={`/products/${p.slug}`} class="h-prod">
-                  <span class="frame h-prod-frame">{p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" /> : <span class="plate-type" aria-hidden="true"><span>{p.name}</span></span>}</span>
+                  <span class="frame h-prod-frame">{p.imageUrl ? <img src={imgSrc(p.imageUrl, 700, 900)} width="700" height="900" alt={p.name} loading="lazy" decoding="async" /> : <span class="plate-type" aria-hidden="true"><span>{p.name}</span></span>}</span>
                   <span class="h-prod-n">{p.name}</span>
                   <span class="meta">{p.fromPrice ? `From ${p.price}` : p.price !== p.maxPrice ? `${p.price} – ${p.maxPrice}` : p.price}</span>
                 </a></li>
@@ -400,7 +400,7 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
   /* SHOP */
   .h-shop-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
   .h-prod { display: grid; gap: 10px; text-decoration: none; }
-  .h-prod-frame { aspect-ratio: 4 / 5; border-radius: 2px; background: #fff; }
+  .h-prod-frame { aspect-ratio: 7 / 9; border-radius: 2px; background: #fff; }
   .h-prod-frame img { object-fit: contain !important; }
   .h-prod-n { font-family: var(--font-display); font-variation-settings: "opsz" 28, "SOFT" 50; font-size: 22px; line-height: 1.2; }
   @media (max-width: 860px) { .h-shop-list { grid-template-columns: 1fr 1fr; } }

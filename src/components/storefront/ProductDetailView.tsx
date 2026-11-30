@@ -15,14 +15,14 @@ export default function ProductDetailView(props: { initial?: ProductDetail | nul
 
   const p = d.product;
   const main = d.imageUrl || picked || p.gallery[0] || "";
-  const mainImg = imgAttrs(main, "(min-width: 768px) 50vw, 100vw", 0.75);
+  const mainImg = imgAttrs(main, "(min-width: 768px) 520px, 100vw", 9 / 7);
 
   return (
     <article className="flex flex-col gap-10">
       <div className="md:grid md:grid-cols-2 md:gap-12">
         <div className="flex flex-col gap-3">
           {"src" in mainImg ? (
-            <img {...mainImg} loading="eager" alt={p.name} className="max-h-[45vh] w-full rounded-lg object-contain md:max-h-none" />
+            <img {...mainImg} loading="eager" alt={p.name} className="max-h-[60vh] w-full rounded-lg object-contain md:mx-auto md:max-h-none md:max-w-[520px]" />
           ) : (
             <div className="aspect-[3/4] max-h-[45vh] w-full rounded-lg bg-secondary md:max-h-none" aria-hidden="true" />
           )}

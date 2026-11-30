@@ -36,6 +36,7 @@ const dateLabel = date ? new Intl.DateTimeFormat("en-GB", { day: "numeric", mont
 const minutes = story.readingMinutes || readingMinutes(body);
 const coverImg = coverImage(story, { width: 1800, height: 1100 });
 const cover = coverImg?.src ?? "";
+const portraitCover = !!coverImg && coverImg.height > coverImg.width;
 const sources = lines(story.sources);
 const tags = lines(story.tags).slice(0, 20);
 const gallery = lines(story.gallery).slice(0, 30);
@@ -103,8 +104,8 @@ const ld = {
     </header>
 
     {coverImg && (
-      <figure class="s-cover gutter wrap">
-        <img src={coverImg.src} srcset={coverImg.srcset} sizes={coverImg.srcset && "(max-width: 1400px) 92vw, 1300px"} alt={story.coverAlt ?? ""} width={coverImg.width} height={coverImg.height} fetchpriority="high" style={`object-position:${coverImg.position}`} />
+      <figure class:list={["s-cover gutter wrap", portraitCover && "s-portrait"]}>
+        <img src={coverImg.src} srcset={coverImg.srcset} sizes={coverImg.srcset && (portraitCover ? "(max-width: 700px) 92vw, 640px" : "(max-width: 1400px) 92vw, 1300px")} alt={story.coverAlt ?? ""} width={coverImg.width} height={coverImg.height} fetchpriority="high" style={`object-position:${coverImg.position}`} />
         {(story.coverCaption || story.coverCredit) && <figcaption class="meta">{story.coverCaption}{story.coverCredit && <span> · {story.coverCredit}</span>}</figcaption>}
       </figure>
     )}
@@ -199,7 +200,11 @@ const ld = {
   .s-lang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
   .s-cover { margin: 0 auto 64px; }
   .s-cover img { display: block; width: 100%; height: auto; aspect-ratio: 18 / 11; max-height: 82vh; object-fit: cover; border-radius: 2px; }
-  @media (max-width: 600px) { .s-cover img { aspect-ratio: 4 / 5; } }
+  /* an upright photograph is shown whole, at the size of a printed plate — never stretched across the page */
+  .s-portrait { display: grid; justify-items: center; }
+  .s-portrait img { width: auto; max-width: min(100%, 640px); aspect-ratio: auto; max-height: min(84svh, 800px); object-fit: contain; }
+  .s-portrait figcaption { text-align: center; }
+  @media (max-width: 700px) { .s-portrait img { width: 100%; max-height: none; } }
   .s-cover figcaption { margin-top: 10px; }
   .s-body-wrap { display: grid; justify-items: center; padding-bottom: 72px; }
   .s-body { width: 100%; }

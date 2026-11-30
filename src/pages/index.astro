@@ -81,7 +81,7 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
     {home.missionLine && (
       <section class="mission gutter wrap" aria-label="Our purpose">
         <p class="kicker">Our purpose</p>
-        <p class="mission-quote display" data-words>{home.missionLine}</p>
+        <p class="mission-quote display"><span class="paint" data-paint>{home.missionLine}</span></p>
         <a class="link-draw label mission-link" href="/mission-vision">Mission &amp; vision</a>
       </section>
     )}
@@ -309,8 +309,16 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
   /* PURPOSE */
   .mission { padding-block: clamp(96px, 16vh, 180px); display: grid; gap: 28px; }
   .mission-quote { margin: 0; font-size: clamp(34px, 5vw, 80px); line-height: 1.04; max-width: 20ch; color: var(--color-ink); }
-  .mission-quote .w { opacity: .16; transition: opacity 400ms var(--ease-out); }
-  .mission-quote .w.on { opacity: 1; }
+  /* An inline box's background runs across its lines as if they were one, so a single horizontal
+     gradient inks the sentence line after line. Only added by script; without it the text is solid. */
+  .paint.painting {
+    --edge: calc(var(--ink, 0) * 112%);
+    background-image: linear-gradient(90deg, var(--color-ink) calc(var(--edge) - 12%), color-mix(in srgb, var(--color-ink) 16%, transparent) var(--edge));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-box-decoration-break: slice; box-decoration-break: slice;
+  }
+  /* Forced colours and print: plain text */
+  @media (forced-colors: active), print { .paint.painting { background: none; -webkit-text-fill-color: currentColor; } }
   .mission-link { justify-self: start; color: var(--color-royal); }
 
   /* EDITION */
@@ -415,27 +423,12 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // purpose words: one readable sentence; spans carry only opacity
-  const quote = document.querySelector<HTMLElement>("[data-words]");
-  const words: HTMLElement[] = [];
-  if (quote) {
-    const text = (quote.textContent ?? "").trim();
-    quote.textContent = "";
-    const said = document.createElement("span");
-    said.className = "sr-only"; said.textContent = text; // the sentence, read once; the word spans are visual only
-    quote.appendChild(said);
-    text.split(/\s+/).forEach((w, i, all) => {
-      const s = document.createElement("span");
-      s.className = "w"; s.textContent = w; s.setAttribute("aria-hidden", "true");
-      quote.appendChild(s);
-      if (i < all.length - 1) quote.appendChild(document.createTextNode(" "));
-      words.push(s);
-    });
-  }
+  // purpose sentence: one untouched text, inked in reading order by a gradient (see .paint). No word
+  // is wrapped, so a browser translation can reword or reorder it freely and the ink still follows.
+  const quote = document.querySelector<HTMLElement>("[data-paint]");
 
-  if (reduce) {
-    words.forEach((w) => w.classList.add("on"));
-  } else {
+  // with reduced motion nothing below runs: the sentence is simply there, fully inked
+  if (!reduce) {
     gsap.registerPlugin(ScrollTrigger);
     gsap.ticker.lagSmoothing(0);
     // the opening plays when the portal is first seen: after the entrance, or at once
@@ -457,10 +450,8 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
       opening();
     }
     if (quote) {
-      ScrollTrigger.create({
-        trigger: quote, start: "top 80%", end: "bottom 45%", scrub: true,
-        onUpdate: (s) => { const n = Math.round(s.progress * words.length); words.forEach((w, i) => w.classList.toggle("on", i < n)); },
-      });
+      quote.classList.add("painting");
+      gsap.fromTo(quote, { "--ink": 0 }, { "--ink": 1, ease: "none", scrollTrigger: { trigger: quote.parentElement, start: "top 82%", end: "bottom 55%", scrub: 0.35 } });
     }
   }
 </script>

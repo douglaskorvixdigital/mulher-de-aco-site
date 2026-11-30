@@ -9,7 +9,7 @@ if (!clientId) throw new Error("WIX_CLIENT_ID missing (run with --env-file=.env.
 const visitor = createClient({ modules: { items }, auth: OAuthStrategy({ clientId }) });
 
 const SENSITIVE = ["flipbookUrl", "pdfUrl", "externalUrl", "body", "originalBody", "editorNotes", "email", "memberId", "draft", "notes"];
-const COLLECTIONS = ["Editions", "Events", "WomenOfSteel", "Partners", "Stories", "SiteContent", "PortalStaff", "NewsletterSignups", "SubmissionReviews", "AuditLog", "EditorialCategories"];
+const COLLECTIONS = ["Editions", "Events", "WomenOfSteel", "Partners", "Stories", "Podcasts", "SiteContent", "PortalStaff", "NewsletterSignups", "SubmissionReviews", "AuditLog", "EditorialCategories"];
 
 const report = {};
 for (const c of COLLECTIONS) {

@@ -1,5 +1,10 @@
 # Publicação e conexão do domínio — A Mulher de Aço
 
+> **Situação em 29/11/2026:** site publicado (versão do commit `ea9b692`); leitura de Editions, Events,
+> WomenOfSteel e Partners restrita a `CMS_EDITOR`; coleção `Podcasts` criada com as mesmas permissões de
+> Stories. Os passos das seções 1, 2 (coleções) e 8.1 abaixo já foram executados. Faltam domínio, SEO no
+> painel e Search Console.
+
 Roteiro da última etapa. Nada aqui foi executado em produção; cada passo marcado 🔐 precisa de
 autorização explícita. Site Wix: `8c9a942e-d5ab-48d3-b0f6-26e0ee2e1c3c`.
 

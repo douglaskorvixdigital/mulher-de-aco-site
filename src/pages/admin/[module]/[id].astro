@@ -5,6 +5,7 @@ import { gate } from "../../../lib/server/gate";
 import { get, iso } from "../../../lib/server/cms";
 import { categories } from "../../../lib/server/content";
 import { MODULES } from "../../../lib/modules";
+import { isPersonalSubject } from "../../../lib/sections";
 import { safeReturn } from "../../../lib/validate";
 import { imgSrc } from "../../../wix/media";
 
@@ -30,7 +31,7 @@ if (raw) {
     else item[k] = v;
   }
 }
-const cats = (await categories().catch(() => [])).map((c) => ({ value: c.slug, label: c.title }));
+const cats = (await categories().catch(() => [])).map((c) => ({ value: c.slug, label: `${c.title} — ${isPersonalSubject(c.slug) ? "Stories" : "Subjects"} page` }));
 // Where "Add new …" / "Edit" on the public site came from. Only same-site paths: never "//host" or a scheme.
 const returnTo = safeReturn(Astro.url.searchParams.get("return"));
 ---

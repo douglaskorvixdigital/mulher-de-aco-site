@@ -1,7 +1,7 @@
 // Navigation and languages — one place, used by the header, the mobile menu and the footer.
 export const NAV = [
-  { href: "/subjects", label: "Subjects", note: "Articles, reports and interviews by subject" },
-  { href: "/stories", label: "Stories", note: "Reportage, interviews and essays" },
+  { href: "/subjects", label: "Subjects", note: "Reportage, interviews and features" },
+  { href: "/stories", label: "Stories", note: "Lives told in the first person" },
   { href: "/magazine", label: "Magazine", note: "Editions and archive" },
   { href: "/women-of-steel", label: "Women of Steel", note: "Profiles and journeys" },
   { href: "/events", label: "Events", note: "Gatherings of the magazine" },

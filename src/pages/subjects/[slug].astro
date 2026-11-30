@@ -4,9 +4,12 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import StoryCard from "../../components/StoryCard.astro";
 import AdminTools from "../../components/AdminTools.astro";
 import { liveStories, categories } from "../../lib/server/content";
+import { isPersonalSubject, subjectHref } from "../../lib/sections";
 import { unavailable } from "../../lib/server/unavailable";
 
 const slug = Astro.params.slug ?? "";
+// first-person subjects live on the Stories page
+if (isPersonalSubject(slug)) return Astro.redirect(subjectHref(slug), 301);
 let all: Record<string, any>[] = [];
 let cats: Record<string, any>[] = [];
 try {
@@ -18,9 +21,9 @@ try {
 const subject = cats.find((c) => c.slug === slug);
 if (!subject) return new Response(null, { status: 404, statusText: "Not found" });
 const articles = all.filter((s) => s.category === slug);
-const others = cats.filter((c) => c.slug !== slug && all.some((s) => s.category === c.slug));
+const others = cats.filter((c) => c.slug !== slug && !isPersonalSubject(c.slug));
 ---
-<SiteLayout title={`${subject.title} · Subjects`} description={subject.description || `Articles, reports and interviews about ${subject.title.toLowerCase()} from A Mulher de Aço.`}>
+<SiteLayout title={`${subject.title} · Subjects`} description={subject.description || `Articles, reports and interviews about ${subject.title.toLowerCase()} from A Mulher de Aço.`} noindex={articles.length === 0}>
   <header class="page-head gutter wrap">
     <a class="label sj-back" href="/subjects">← All subjects</a>
     <p class="kicker">Subject</p>
@@ -30,7 +33,7 @@ const others = cats.filter((c) => c.slug !== slug && all.some((s) => s.category 
   </header>
 
   {articles.length === 0 ? (
-    <section class="gutter wrap section-tight"><p class="dek">No articles in this subject yet. <a class="link" href="/subjects">See every subject</a>.</p></section>
+    <section class="gutter wrap section-tight"><p class="dek">The first articles in this subject are on their way. <a class="link" href="/stories">Read the Stories</a> in the meantime.</p></section>
   ) : (
     <section class="gutter wrap sj-grid" aria-label={`Articles in ${subject.title}`}>
       {articles.map((s, i) => (

@@ -9,6 +9,7 @@ import { renderBlocks, readingMinutes, lines, inline, esc } from "../../lib/bloc
 import { KINDS, STATUS_LABEL } from "../../lib/modules";
 import { imgSrc } from "../../wix/media";
 import { unavailable } from "../../lib/server/unavailable";
+import { subjectHref } from "../../lib/sections";
 import { coverImage } from "../../lib/cover";
 import AdminTools from "../../components/AdminTools.astro";
 
@@ -79,7 +80,7 @@ const ld = {
   <article class="story">
     <header class="gutter wrap s-head">
       <p class="kicker">
-        {category ? <a href={`/subjects/${category.slug}`}>{category.title}</a> : "Story"}
+        {category ? <a href={subjectHref(category.slug)}>{category.title}</a> : "Story"}
         {story.series && <span> · {story.series}{story.seriesPart ? `, part ${story.seriesPart}` : ""}</span>}
       </p>
       <h1 class="display s-title" lang={langCode}>{title}</h1>

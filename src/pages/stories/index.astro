@@ -1,5 +1,5 @@
 ---
-// Stories: the permanent editorial section. Every published story, newest first, with a lead
+// Stories: lives told in the first person (reported pieces are on /subjects). Newest first, with a lead
 // story, category filters, search and pagination — all server-rendered, so links are shareable.
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import StoryCard from "../../components/StoryCard.astro";
@@ -7,10 +7,13 @@ import NewsletterForm from "../../components/NewsletterForm.astro";
 import AdminTools from "../../components/AdminTools.astro";
 import { liveStories, categories } from "../../lib/server/content";
 import { plainText } from "../../lib/blocks";
+import { isPersonal, isPersonalSubject, subjectHref } from "../../lib/sections";
 
 const PAGE = 12;
 const url = Astro.url;
 const cat = url.searchParams.get("category") ?? "";
+// a subject that moved to the Subjects page keeps its old link working
+if (cat && /^[a-z0-9-]+$/.test(cat) && !isPersonalSubject(cat)) return Astro.redirect(subjectHref(cat), 301);
 const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
 const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
 
@@ -19,6 +22,7 @@ let cats: Record<string, any>[] = [];
 let failed = false;
 try {
   [all, cats] = await Promise.all([liveStories(), categories()]);
+  all = all.filter(isPersonal);
 } catch (e) {
   console.error("stories: load failed", e);
   failed = true;
@@ -44,11 +48,11 @@ const qs = (p: Record<string, string | number>) => {
   return s ? `?${s}` : "";
 };
 ---
-<SiteLayout title="Stories" description="Reportage, interviews and personal essays from women who rebuilt their lives across borders.">
+<SiteLayout title="Stories" description="First-person stories from women who rebuilt their lives across borders.">
   <header class="page-head gutter wrap">
-    <p class="kicker">The editorial</p>
+    <p class="kicker">In their own words</p>
     <h1 class="display">Stories</h1>
-    <p class="dek">Reportage, interviews and first-person essays from women who rebuilt their lives across borders.</p>
+    <p class="dek">Lives told in the first person by women who rebuilt them across borders.</p>
     <AdminTools />
   </header>
 

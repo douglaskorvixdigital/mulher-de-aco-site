@@ -98,7 +98,7 @@ export const MODULES: Record<string, Module> = {
       { key: "sources", label: "Sources", type: "textarea", help: "One per line. Links are allowed." },
       { key: "slug", label: "URL slug", type: "slug", side: true, required: true },
       { key: "kind", label: "Format", type: "select", side: true, options: KINDS },
-      { key: "category", label: "Subject (category)", type: "select", side: true, options: [] /* filled from EditorialCategories */ },
+      { key: "category", label: "Subject (category)", type: "select", side: true, options: [] /* filled from EditorialCategories */, help: "Decides the page: Founder's Journey and Life Stories appear in Stories; every other subject appears in Subjects." },
       { key: "tags", label: "Tags", type: "list", side: true, help: "One per line." },
       { key: "byline", label: "Author (byline)", type: "text", side: true, required: true },
       { key: "series", label: "Series", type: "text", side: true },

@@ -61,7 +61,7 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
     <section class="hero" aria-labelledby="h-title">
       <div class="hero-sky" aria-hidden="true"></div>
       <div class="hero-sun" aria-hidden="true"></div>
-      <span class="hero-horizon" aria-hidden="true"></span>
+      <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-maria maria" role="img" aria-label="Maria Barile, founder, on the cover of Edition 01"></div>
       <div class="hero-copy gutter">
         <p class="kicker hero-kicker" data-in>{home.heroKicker}</p>
@@ -284,12 +284,15 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
 
   /* OPENING */
   .hero { min-height: 100svh; display: grid; align-items: center; overflow: hidden; color: #fff; padding-top: calc(env(safe-area-inset-top, 0px) + 96px); padding-bottom: 64px; }
-  .hero-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #0B2C86 0%, #1C5FDB 42%, #6FB3F5 74%, #FFD58A 100%); }
-  .hero-sun { position: absolute; left: 66%; top: 74%; width: 80vmax; height: 80vmax; margin: -40vmax 0 0 -40vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255, 243, 207, .95) 0%, rgba(255, 201, 77, .5) 18%, rgba(255, 201, 77, .1) 42%, rgba(255, 201, 77, 0) 62%); pointer-events: none; }
-  .hero-horizon { position: absolute; left: 0; right: 0; top: 74%; height: 2px; background: var(--sunlight);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 62%); mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 62%); }
+  /* Dawn: deep blue to a pale horizon to gold. The pale step keeps blue and gold from meeting as grey. */
+  .hero-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #0B2C86 0%, #1443B4 30%, #1F5AD0 56%, #2E6EDC 74%, #639BEC 84%, #B4CFF5 91%, #FBE6BF 96.5%, #FFD88F 100%); }
+  /* Light, not paint: screened over the sky, with eased stops so the glow has no edge. */
+  .hero-sun { position: absolute; left: calc(100% - 12vw - min(86svh, 720px) * .277); top: 76%; width: 92vmax; height: 92vmax; margin: -46vmax 0 0 -46vmax; border-radius: 50%; mix-blend-mode: screen; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255, 246, 222, .95) 0%, rgba(255, 238, 200, .8) 7%, rgba(255, 229, 176, .6) 15%, rgba(255, 220, 152, .42) 25%, rgba(255, 212, 134, .27) 37%, rgba(255, 206, 122, .15) 51%, rgba(255, 202, 114, .07) 67%, rgba(255, 200, 110, .02) 83%, rgba(255, 200, 110, 0) 100%); }
   .hero-maria { position: absolute; right: 12vw; bottom: 0; height: min(86svh, 720px); width: auto; filter: drop-shadow(0 30px 50px rgba(14, 46, 143, .45)); }
   .hero-copy { position: relative; z-index: 2; display: grid; gap: 20px; max-width: 760px; }
+  /* deep blue behind the words and behind her, so the copy reads on any screen */
+  .hero-shade { position: absolute; left: -38vw; width: 104vw; top: 0; bottom: -4%; pointer-events: none; background: radial-gradient(closest-side, rgba(16, 62, 176, .94) 0%, rgba(16, 62, 176, .9) 56%, rgba(16, 62, 176, .6) 76%, rgba(16, 62, 176, .2) 91%, rgba(16, 62, 176, 0) 100%); }
   .hero-kicker { color: #FFE3A0; }
   .hero-title { margin: 0; font-size: clamp(60px, 8.4vw, 148px); line-height: .92; text-shadow: 0 4px 40px rgba(11, 31, 77, .3); }
   .hero-sub { margin: 0; font-family: var(--font-display); font-style: italic; font-variation-settings: "opsz" 24, "SOFT" 50; font-size: clamp(18px, 1.6vw, 24px); color: #FFE3A0; }
@@ -297,13 +300,15 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
   .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
   .hero .hero-line-btn { color: #fff; background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .hero .hero-line-btn:hover { background: rgba(255, 255, 255, .14); }
-  .replay { color: #fff; opacity: .85; text-decoration: none; justify-self: start; }
-  .replay:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+  .replay { color: #fff; text-decoration: none; justify-self: start; }
+  .replay:hover { text-decoration: underline; text-underline-offset: 6px; }
   @media (max-width: 900px) {
     .hero { align-items: end; padding-bottom: 48px; }
-    .hero-maria { right: -6vw; height: 62svh; opacity: .95; }
-    .hero-copy { padding-top: 40svh; }
-    .hero-copy::before { content: ""; position: absolute; inset: -40px -20px -48px; background: linear-gradient(180deg, rgba(11, 44, 134, 0) 0%, rgba(11, 44, 134, .72) 40%); z-index: -1; }
+    .hero-maria { right: auto; left: 50%; margin-left: calc(54svh * -.277); bottom: auto; top: 76px; height: 54svh; }
+    .hero-sun { left: 50%; top: 34svh; width: 150vmin; height: 150vmin; margin: -75vmin 0 0 -75vmin; }
+    .hero-copy { padding-top: 42svh; }
+    .hero-shade { display: none; }
+    .hero-copy::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: 22svh -20px -48px; background: linear-gradient(180deg, rgba(16, 62, 176, 0) 0%, rgba(14, 54, 160, .9) 18svh, rgba(14, 54, 160, .94) 100%); }
   }
 
   /* PURPOSE */
@@ -434,11 +439,10 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
     // the opening plays when the portal is first seen: after the entrance, or at once
     const opening = () => {
       gsap.timeline({ defaults: { ease: "expo.out" } })
-        .fromTo(".hero-horizon", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "power3.inOut" }, 0)
-        .fromTo(".hero-sun", { yPercent: 18, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 2 }, 0.1)
+        .fromTo(".hero-sun", { yPercent: 14, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 2.4 }, 0)
         // starts at .01 rather than 0: identical to the eye, but the portrait counts as painted from the
         // first frame, so the largest contentful paint is not delayed by the fade
-        .fromTo(".hero-maria", { y: 60, opacity: 0.01 }, { y: 0, opacity: 1, duration: 1.8 }, 0.35)
+        .fromTo(".hero-maria", { y: 60, autoAlpha: 0.01 }, { y: 0, autoAlpha: 1, duration: 1.8 }, 0.35)
         .fromTo("[data-in-line]", { yPercent: 110 }, { yPercent: 0, duration: 1.2, stagger: 0.1 }, 0.4)
         .fromTo(".hero [data-in]", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.07 }, 0.7);
     };

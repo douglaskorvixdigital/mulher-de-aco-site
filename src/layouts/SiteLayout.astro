@@ -208,6 +208,7 @@ const orgLd = {
       .site-top { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; color: var(--color-ink); background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--color-border); transition: background-color var(--t-std) var(--ease-out), height var(--t-std) var(--ease-out), border-color var(--t-std) var(--ease-out), color var(--t-std) var(--ease-out); }
       html[data-hero="sky"] .site-top:not(.scrolled), html:has(main > .page-head:first-child) .site-top:not(.scrolled), html:has(main > .fd-head:first-child) .site-top:not(.scrolled) { color: #fff; background: transparent; border-bottom-color: transparent; }
       .site-top.scrolled { background: rgba(255, 255, 255, .9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); height: 64px; border-bottom-color: var(--color-border); color: var(--color-ink); }
+      .site-top button.text-foreground { color: inherit; } /* the cart follows the header: white over the sky, ink on paper */
       html.menu-open .site-top { color: #fff !important; background: transparent !important; border-bottom-color: transparent !important; backdrop-filter: none !important; }
       body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 51; background: #fff; }
       .mark { display: flex; align-items: center; gap: 12px; text-decoration: none; white-space: nowrap; }

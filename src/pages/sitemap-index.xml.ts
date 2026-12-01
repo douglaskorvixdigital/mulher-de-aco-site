@@ -6,7 +6,7 @@ import type { APIRoute } from "astro";
 import { liveStories, liveEditions, liveEvents, liveWomen, livePodcasts } from "../lib/server/content";
 import { iso } from "../lib/server/cms";
 
-const STATIC = ["/", "/subjects", "/stories", "/magazine", "/women-of-steel", "/events", "/partnerships", "/about", "/mission-vision", "/about-the-founder", "/contact", "/share-your-story", "/shop", "/privacy", "/terms", "/cookies"];
+const STATIC = ["/", "/tv", "/subjects", "/stories", "/magazine", "/women-of-steel", "/events", "/partnerships", "/about", "/mission-vision", "/about-the-founder", "/contact", "/share-your-story", "/shop", "/privacy", "/terms", "/cookies"];
 
 export const GET: APIRoute = async ({ request, url }) => {
   const fwd = request.headers.get("x-wix-forwarded-url");

@@ -130,7 +130,7 @@ When you buy from the shop, your order is processed by Wix Stores and Wix Paymen
 ## How we use it
 Only to answer you, to consider your story or nomination for publication, to send the letters you asked for, and to fulfil your orders. Nothing about a person is published without her approval.
 ## Who processes it
-This website runs on Wix. Form submissions, subscriptions and orders are stored in the site's Wix account and are visible only to the magazine's editorial team.
+The A Mulher de Aço TV page connects to YouTube (Google) to play live broadcasts. This website runs on Wix. Form submissions, subscriptions and orders are stored in the site's Wix account and are visible only to the magazine's editorial team.
 ## Your choices
 You can ask us to see, correct or delete your information, or unsubscribe at any time, by writing to the editorial email listed on our contact page.`,
   },
@@ -151,6 +151,8 @@ Purchases are processed through Wix Stores; prices, availability and delivery ar
     body: `This website uses only the cookies it needs to work.
 ## Essential cookies
 Wix, the platform that runs this site, sets cookies that keep your session, your shopping cart and, if you sign in, your account. Without them the shop and forms would not work.
+## Live broadcasts
+The A Mulher de Aço TV page plays our live broadcasts with YouTube's player in its privacy-enhanced mode. When you open that page your browser connects to YouTube (Google), which may store information on your device if you play the broadcast.
 ## No advertising or analytics cookies
 We do not use advertising cookies. If we add audience measurement in the future, we will update this page and ask for your consent where required.`,
   },

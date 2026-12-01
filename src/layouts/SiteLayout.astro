@@ -4,7 +4,7 @@
 import CartButton from "../components/storefront/CartButton";
 import CartDrawer from "../components/storefront/CartDrawer";
 import NewsletterForm from "../components/NewsletterForm.astro";
-import { NAV, PARTICIPATE, LEGAL, LANGUAGES, SOCIAL } from "../lib/site";
+import { NAV, TV, PARTICIPATE, LEGAL, LANGUAGES, SOCIAL } from "../lib/site";
 import SocialLinks from "../components/SocialLinks.astro";
 import { siteContent } from "../lib/server/content";
 import "../styles/global.css";
@@ -103,6 +103,7 @@ const orgLd = {
         </ul>
       </nav>
       <div class="top-actions">
+        <a class="tv-btn" href={TV.href} aria-label={TV.full} aria-current={isCurrent(TV.href) ? "page" : undefined}><i aria-hidden="true"></i><span>TV</span><span class="tv-x">Live</span></a>
         <div class="lang-wrap">
           <button type="button" class="lang-btn" aria-expanded="false" aria-controls="lang-menu" aria-label="Language: English. Choose another language">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2 10h16M10 2c2.6 2.4 2.6 13.6 0 16M10 2c-2.6 2.4-2.6 13.6 0 16" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
@@ -134,6 +135,7 @@ const orgLd = {
       <span class="menu-rule rule" aria-hidden="true"></span>
       <div class="menu-grid gutter">
         <nav aria-label="Menu" class="menu-list">
+          <a href={TV.href} class="menu-tv" style="--i:0" aria-current={isCurrent(TV.href) ? "page" : undefined}><span class="menu-t"><i aria-hidden="true"></i>{TV.full}</span><span class="menu-note">{TV.note}</span></a>
           {NAV.flatMap((item) => ("children" in item ? item.children.map((c) => ({ href: c.href, label: c.label, note: "" })) : [item])).map((item, i) => (
             <a href={item.href} style={`--i:${i}`} aria-current={isCurrent(item.href) ? "page" : undefined}>
               <span class="menu-t">{item.label}</span>
@@ -171,6 +173,7 @@ const orgLd = {
         <nav aria-label="Explore" class="f-col">
           <p class="eyebrow">Explore</p>
           {NAV.filter((n) => !("children" in n)).map((item) => <a href={item.href}>{item.label}</a>)}
+          <a href={TV.href}>{TV.full}</a>
         </nav>
         <nav aria-label="About" class="f-col">
           <p class="eyebrow">About</p>
@@ -227,6 +230,11 @@ const orgLd = {
       .sub a { display: block; padding: 10px 12px; border-radius: 4px; }
       .sub a:hover, .sub a:focus-visible, .sub a[aria-current="page"] { background: var(--color-secondary); }
       .top-actions { display: flex; align-items: center; gap: 14px; }
+      .tv-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #C4161C; color: #fff; font: 600 13px/1 var(--font-sans); letter-spacing: .03em; text-decoration: none; white-space: nowrap; transition: background var(--t-quick); }
+      .tv-btn:hover, .tv-btn[aria-current] { background: #A81217; }
+      .tv-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+      .tv-btn i, .menu-tv i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+      .menu-tv i { width: 12px; height: 12px; margin-right: 12px; background: #E5232A; vertical-align: middle; }
       .lang-wrap { position: relative; }
       .lang-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 6px; background: none; border: 0; color: inherit; cursor: pointer; }
       .lang-btn svg { width: 18px; height: 18px; }
@@ -244,8 +252,12 @@ const orgLd = {
       .menu-lines i:first-child { top: 0; } .menu-lines i:last-child { top: 9px; }
       .menu-btn[aria-expanded="true"] .menu-lines i:first-child { top: 4.5px; transform: rotate(45deg); }
       .menu-btn[aria-expanded="true"] .menu-lines i:last-child { top: 4.5px; transform: rotate(-45deg); }
-      @media (max-width: 1140px) { .nav-main { display: none; } .menu-btn { display: inline-flex; } }
-      @media (max-width: 420px) { .mark-word { font-size: 18px; } .menu-label { display: none; } .top-actions { gap: 8px; } }
+      @media (min-width: 1221px) and (max-width: 1420px) { .nav-main ul { gap: 17px; font-size: 14.5px; } .site-top { gap: 16px; } .top-actions { gap: 10px; } }
+      @media (max-width: 1220px) { .nav-main { display: none; } .menu-btn { display: inline-flex; } }
+      @media (max-width: 620px) { .site-top { gap: 8px; } .menu-label, .tv-x, .lang-btn .label { display: none; } .tv-btn { padding: 0 11px; min-height: 36px; } .top-actions { gap: 8px; } .mark { gap: 8px; } .mark-word { font-size: 18px; } }
+
+      @media (max-width: 420px) { .mark-word { font-size: 16px; } .mark { gap: 6px; } .top-actions { gap: 5px; } .tv-btn { padding: 0 10px; } }
+      @media (max-width: 345px) { .mark svg { display: none; } .mark-word { font-size: 15px; } .tv-btn { padding: 0 8px; } .top-actions { gap: 2px; } }
 
       .menu-panel { position: fixed; inset: 0; z-index: 45; color: #fff; background: radial-gradient(120% 90% at 85% 0%, #3C7CF0 0%, #1748C9 45%, #0E2E8F 100%); overflow-y: auto; padding-top: calc(env(safe-area-inset-top, 0px) + 100px); padding-bottom: 48px; clip-path: inset(0 0 100% 0); transition: clip-path 700ms var(--ease-cine); }
       .menu-panel.open { clip-path: inset(0 0 0 0); }

@@ -1,0 +1,94 @@
+---
+// A Mulher de Aço TV: plays the channel's live broadcast when there is one (live only, no video gallery). YouTube's own player answers whether the
+// channel is on air, so starting a live on the phone is all it takes; off air, the page says so.
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { LIVE_EMBED, SUBSCRIBE_URL, CHANNEL_URL } from "../lib/youtube";
+---
+<SiteLayout title="A Mulher de Aço TV — Live" description="International journalism and media: the live broadcasts of A Mulher de Aço, as they happen.">
+  <header class="page-head gutter wrap">
+    <p class="kicker">International Journalism &amp; Media</p>
+    <h1 class="display">A Mulher de Aço TV</h1>
+    <p class="dek">International coverage, live, as it happens.</p>
+  </header>
+
+  <section class="gutter wrap lv" data-live={LIVE_EMBED} data-state="checking">
+    <p class="lv-status" role="status"><span class="lv-dot" aria-hidden="true"></span><span data-status>Checking whether we are on air…</span></p>
+    <div class="lv-stage"></div>
+    <div class="lv-off">
+      <p class="serif lv-off-t">There is no live broadcast right now.</p>
+      <p>When we go live on YouTube, the broadcast appears here. Subscribe to our channel to be told when it starts.</p>
+      <div class="lv-actions">
+        <a class="btn lv-red" href={SUBSCRIBE_URL} target="_blank" rel="noopener noreferrer">Subscribe to our YouTube Channel <span class="arr" aria-hidden="true">↗</span></a>
+        <button type="button" class="btn btn-quiet" data-retry>Check again</button>
+      </div>
+    </div>
+    <noscript><p>This page needs JavaScript to show the broadcast. <a class="link" href={CHANNEL_URL}>Watch on YouTube</a>.</p></noscript>
+  </section>
+</SiteLayout>
+
+<script>
+  import { liveState, PLAYER_ORIGIN as ORIGIN } from "../lib/youtube";
+  const box = document.querySelector<HTMLElement>("[data-live]")!;
+  const stage = box.querySelector<HTMLElement>(".lv-stage")!;
+  const status = box.querySelector<HTMLElement>("[data-status]")!;
+  let frame: HTMLIFrameElement | null = null;
+  let timer = 0;
+
+  function set(state: "checking" | "on" | "off") {
+    box.dataset.state = state;
+    status.textContent = state === "on" ? "On air" : state === "off" ? "Off air" : "Checking whether we are on air…";
+  }
+  function check() {
+    clearTimeout(timer);
+    set("checking");
+    const f = document.createElement("iframe");
+    f.id = "mda-live";
+    f.title = "Live broadcast of A Mulher de Aço TV";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    f.allowFullscreen = true;
+    f.src = `${box.dataset.live}&enablejsapi=1&playsinline=1&origin=${encodeURIComponent(location.origin)}`;
+    // YouTube's iframe API: ask the player to report its state
+    f.addEventListener("load", () => f.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: f.id, channel: "widget" }), ORIGIN));
+    frame = f;
+    stage.replaceChildren(f);
+    timer = window.setTimeout(() => { if (box.dataset.state === "checking") off(); }, 9000);
+  }
+  function off() {
+    clearTimeout(timer);
+    set("off");
+    stage.replaceChildren();
+    frame = null;
+  }
+  addEventListener("message", (e) => {
+    if (e.origin !== ORIGIN || !frame || e.source !== frame.contentWindow) return;
+    const s = liveState(e.data);
+    if (s === "off") off();
+    else if (s === "on" && box.dataset.state === "checking") { clearTimeout(timer); set("on"); }
+  });
+  box.querySelector("[data-retry]")?.addEventListener("click", check);
+  // off air: look again every two minutes while the page is open and visible
+  setInterval(() => { if (box.dataset.state === "off" && document.visibilityState === "visible") check(); }, 120000);
+  check();
+</script>
+
+<style>
+  .lv { padding-block: clamp(32px, 5vw, 64px) clamp(56px, 8vw, 110px); display: grid; gap: 20px; }
+  .lv-status { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: 600 14px/1 var(--font-sans); letter-spacing: .04em; color: var(--color-muted-foreground); }
+  .lv-dot { width: 11px; height: 11px; border-radius: 50%; background: #9AA6BF; }
+  [data-state="on"] .lv-status { color: #B0141A; }
+  [data-state="on"] .lv-dot { background: #C4161C; animation: lv-pulse 1.8s ease-out infinite; }
+  @keyframes lv-pulse { 0% { box-shadow: 0 0 0 0 rgba(196, 22, 28, .55); } 100% { box-shadow: 0 0 0 14px rgba(196, 22, 28, 0); } }
+  .lv-stage { aspect-ratio: 16 / 9; width: 100%; max-width: 1180px; border-radius: 4px; background: #0B1F4D; overflow: hidden; }
+  .lv-stage :global(iframe) { display: block; width: 100%; height: 100%; border: 0; opacity: 0; }
+  [data-state="on"] .lv-stage :global(iframe) { opacity: 1; }
+  [data-state="off"] .lv-stage { display: none; }
+  .lv-off { display: none; gap: 14px; max-width: 720px; }
+  [data-state="off"] .lv-off { display: grid; }
+  .lv-off p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--color-muted-foreground); }
+  .lv-off .lv-off-t { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.15; color: var(--color-ink); }
+  .lv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .lv-red { background: #C4161C; color: #fff; }
+  .lv-red:hover { background: #A81217; }
+  @media (prefers-reduced-motion: reduce) { .lv-dot { animation: none !important; } }
+</style>

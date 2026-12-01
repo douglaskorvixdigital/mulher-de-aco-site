@@ -20,6 +20,9 @@ export const NAV = [
   { href: "/shop", label: "Shop", note: "Editions and books" },
 ] as const;
 
+/** The live broadcast: a red button in the header, first in the mobile menu, listed in the footer. */
+export const TV = { href: "/tv", full: "A Mulher de Aço TV — Live", note: "Live broadcasts" } as const;
+
 export const PARTICIPATE = [
   { href: "/share-your-story", label: "Share your story" },
   { href: "/share-your-story?about=someone-else", label: "Nominate a woman" },

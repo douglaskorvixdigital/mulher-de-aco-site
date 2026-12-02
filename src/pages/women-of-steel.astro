@@ -2,6 +2,7 @@
 // Women of Steel — a distinct editorial pillar: approved profiles only (approvedByProfile).
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { liveWomen } from "../lib/server/content";
+import WomenBand from "../components/WomenBand.astro";
 import { imgSrc } from "../wix/media";
 
 let women: Record<string, any>[] = [];
@@ -40,6 +41,7 @@ try { women = await liveWomen(); } catch (e) { console.error(e); failed = true; 
     </section>
   )}
 
+  <WomenBand pick={[3, 4, 7, 0, 6, 1]} title="Every woman carries a story." text="Women who rebuilt their lives far from home, in their own words and with their approval." />
   <section class="on-blue">
     <div class="gutter wrap section-tight wos-cta">
       <div>

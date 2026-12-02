@@ -29,6 +29,10 @@ const submissionTotals = await Promise.all(FORMS.map(async (f) => {
 const newsletter = await safe(count("NewsletterSignups"), 0);
 const log = await safe(query("AuditLog", { limit: 12, sort: [{ fieldName: "at", order: "DESC" }] }), { items: [] as any[], total: 0 });
 const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(d)) : ""; };
+const COLS = ["published", "scheduled", "pending", "draft"] as const;
+const totals = { published: byModule.reduce((n, b) => n + (b.counts.published ?? 0), 0) };
+const receivedAll = submissionTotals.reduce((n, s) => n + s.total, 0);
+const unreviewedAll = submissionTotals.reduce((n, s) => n + s.unreviewed, 0);
 ---
 <AdminLayout title={`Welcome, ${staff.name.split(" ")[0]}`} section="dashboard" staff={staff}>
   <div class="row-gap" slot="actions">
@@ -39,59 +43,114 @@ const when = (v: any) => { const d = iso(v); return d ? new Intl.DateTimeFormat(
     {staff.role === "admin" && <a class="btn btn-quiet" href="/admin/shop/new">New product</a>}
   </div>
 
+  <ul class="dash-stats" aria-label="At a glance">
+    <li><span class="ds-n">{totals.published}</span><span class="ds-l">Published</span></li>
+    <li class:list={[pending.length > 0 && "ds-hot"]}><span class="ds-n">{pending.length}</span><span class="ds-l">Waiting for approval</span></li>
+    <li><span class="ds-n">{scheduled.length}</span><span class="ds-l">Scheduled</span></li>
+    <li><span class="ds-n">{drafts.length}</span><span class="ds-l">Drafts</span></li>
+    <li class:list={[unreviewedAll > 0 && "ds-hot"]}><span class="ds-n">{receivedAll}</span><span class="ds-l">From readers{unreviewedAll ? ` · ${unreviewedAll} new` : ""}</span></li>
+    <li><span class="ds-n">{newsletter}</span><span class="ds-l">Newsletter sign-ups</span></li>
+  </ul>
+
   <section class="dash-grid">
     <div class="card dash-attn">
       <h2>Waiting for approval</h2>
       {pending.length ? (
-        <ul class="dash-list">{pending.map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted"> · {m.title}</span></li>)}</ul>
-      ) : <p class="muted">Nothing is waiting for approval.</p>}
+        <ul class="dash-list">{pending.map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted">{m.title}</span></li>)}</ul>
+      ) : <p class="muted dash-empty">Nothing is waiting for approval.</p>}
       {staff.role === "admin" && pending.length > 0 && <p class="muted dash-note">Open an item to publish it, schedule it, or send it back with notes.</p>}
     </div>
     <div class="card">
       <h2>Scheduled</h2>
       {scheduled.length ? (
-        <ul class="dash-list">{scheduled.map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted"> · {when(i[m.dateField ?? "publishAt"])}</span></li>)}</ul>
-      ) : <p class="muted">Nothing scheduled.</p>}
+        <ul class="dash-list">{scheduled.map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted">{when(i[m.dateField ?? "publishAt"])}</span></li>)}</ul>
+      ) : <p class="muted dash-empty">Nothing scheduled.</p>}
     </div>
     <div class="card">
       <h2>Drafts</h2>
       {drafts.length ? (
-        <ul class="dash-list">{drafts.slice(0, 8).map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField]}</a><span class="muted"> · {m.title}</span></li>)}</ul>
-      ) : <p class="muted">No drafts.</p>}
+        <ul class="dash-list">{drafts.slice(0, 8).map(({ m, i }) => <li><a href={`/admin/${m.id}/${i._id}`}>{i[m.titleField] || "Untitled"}</a><span class="muted">{m.title}</span></li>)}</ul>
+      ) : <p class="muted dash-empty">No drafts.</p>}
     </div>
   </section>
 
-  <section class="dash-grid">
-    <div class="card">
-      <h2>Content</h2>
-      <table class="tbl dash-tbl">
-        <thead><tr><th>Section</th>{(["published", "scheduled", "pending", "draft"] as const).map((s) => <th>{STATUS_LABEL[s]}</th>)}</tr></thead>
-        <tbody>{byModule.map(({ m, counts }) => <tr><td><a href={`/admin/${m.id}`}>{m.title}</a></td>{(["published", "scheduled", "pending", "draft"] as const).map((s) => <td>{counts[s] ?? 0}</td>)}</tr>)}</tbody>
-      </table>
+  <section class="dash-main">
+    <div class="card dash-content">
+      <div class="dash-h"><h2>Site content</h2><span class="muted">Everything on the site, by section</span></div>
+      <div class="dc-wrap">
+        <table class="dc">
+          <thead><tr><th scope="col">Section</th>{COLS.map((s) => <th scope="col">{STATUS_LABEL[s]}</th>)}<th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>{byModule.map(({ m, counts }) => (
+            <tr>
+              <th scope="row"><a href={`/admin/${m.id}`}>{m.title}</a></th>
+              {COLS.map((s) => <td><span class:list={["dc-n", `dc-${s}`, !(counts[s] ?? 0) && "dc-zero"]}>{counts[s] ?? 0}</span></td>)}
+              <td class="dc-act"><a href={`/admin/${m.id}/new`} aria-label={`New in ${m.title}`}>+ New</a></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
     </div>
-    <div class="card">
-      <h2>From readers</h2>
-      <ul class="dash-list">
-        {submissionTotals.map(({ f, total, unreviewed }) => <li><a href={`/admin/submissions?form=${f.id}`}>{f.label}</a><span class="muted"> · {total} received{unreviewed ? `, ${unreviewed} not reviewed` : ""}</span></li>)}
-        <li><a href="/admin/newsletter">Newsletter</a><span class="muted"> · {newsletter} sign-up{newsletter === 1 ? "" : "s"}</span></li>
-      </ul>
-    </div>
-    <div class="card">
-      <h2>Recent activity</h2>
-      {log.items.length ? (
-        <ul class="dash-list">{log.items.map((l) => <li><span>{l.actor}</span> <span class="muted">{l.action}</span> <strong>{l.label}</strong><br /><span class="muted">{when(l.at)}</span></li>)}</ul>
-      ) : <p class="muted">No activity recorded yet.</p>}
+    <div class="dash-side">
+      <div class="card">
+        <h2>From readers</h2>
+        <ul class="dash-list dash-readers">
+          {submissionTotals.map(({ f, total, unreviewed }) => <li><a href={`/admin/submissions?form=${f.id}`}>{f.label}</a><span class:list={["dr-n", unreviewed > 0 && "dr-new"]}>{unreviewed ? `${unreviewed} new · ${total}` : total}</span></li>)}
+          <li><a href="/admin/newsletter">Newsletter</a><span class="dr-n">{newsletter}</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Recent activity</h2>
+        {log.items.length ? (
+          <ul class="dash-list dash-log">{log.items.map((l) => <li><span><strong>{l.actor}</strong> <span class="muted">{l.action}</span> {l.label}</span><span class="muted">{when(l.at)}</span></li>)}</ul>
+        ) : <p class="muted dash-empty">No activity recorded yet.</p>}
+      </div>
     </div>
   </section>
 
   <style>
+    .dash-stats { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    .dash-stats li { display: grid; gap: 4px; padding: 16px 18px; background: #fff; border: 1px solid var(--color-border); border-radius: 8px; }
+    .ds-n { font: 600 30px/1 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+    .ds-l { font-size: 13px; color: var(--color-muted-foreground); }
+    .dash-stats .ds-hot { border-color: #F0D58C; background: #FFFCF2; }
+    .dash-stats .ds-hot .ds-n { color: #9A6A00; }
     .dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .dash-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .dash-side { display: grid; gap: 16px; }
     .card h2 { margin: 0 0 12px; font-family: var(--font-sans); font-size: 15px; font-weight: 700; }
-    .dash-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    .dash-list a { color: var(--color-royal); font-weight: 600; text-decoration: none; }
+    .dash-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .dash-h h2 { margin: 0; }
+    .dash-h .muted { font-size: 13px; }
+    .dash-list { list-style: none; margin: 0; padding: 0; display: grid; }
+    .dash-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEF2FA; }
+    .dash-list li:last-child { border-bottom: 0; }
+    .dash-list li > .muted { font-size: 13px; white-space: nowrap; }
+    .dash-list a { color: var(--color-royal); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+    .dash-list a:hover { text-decoration: underline; }
+    .dash-log li { display: grid; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
     .dash-attn { border-color: #F0D58C; background: #FFFCF2; }
     .dash-note { margin: 12px 0 0; font-size: 13px; }
-    .dash-tbl th, .dash-tbl td { padding: 8px; font-size: 13px; }
-    @media (max-width: 1100px) { .dash-grid { grid-template-columns: 1fr; } }
+    .dash-empty { margin: 0; font-size: 14px; }
+    .dr-n { flex: none; min-width: 28px; padding: 2px 9px; border-radius: 999px; background: #EEF4FF; color: var(--color-ink); font-size: 13px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+    .dr-new { background: #FFF1CC; color: #7A5300; }
+    .dc-wrap { position: relative; overflow-x: auto; margin: 0 -20px -20px; }
+    .dc { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .dc th, .dc td { padding: 13px 20px; text-align: center; border-top: 1px solid #EEF2FA; white-space: nowrap; }
+    .dc thead th { border-top: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted-foreground); background: #FAFBFE; }
+    .dc th:first-child { text-align: left; }
+    .dc tbody th a { color: var(--color-ink); font-weight: 600; text-decoration: none; }
+    .dc tbody th a:hover { color: var(--color-royal); text-decoration: underline; }
+    .dc tbody tr:hover { background: #FAFBFE; }
+    .dc-n { display: inline-block; min-width: 32px; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .dc-published { background: #E6F4EA; color: #17663A; }
+    .dc-scheduled { background: #E8EEFC; color: var(--color-royal); }
+    .dc-pending { background: #FFF1CC; color: #7A5300; }
+    .dc-draft { background: #EFF1F5; color: #44506B; }
+    .dc-n.dc-zero { background: none; color: #A3AEC6; font-weight: 400; }
+    .dc-act { text-align: right !important; }
+    .dc-act a { color: var(--color-royal); font-weight: 600; font-size: 13px; text-decoration: none; }
+    @media (max-width: 1280px) { .dash-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 1100px) { .dash-grid, .dash-main { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 560px) { .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dc th, .dc td { padding: 12px 12px; } }
   </style>
 </AdminLayout>

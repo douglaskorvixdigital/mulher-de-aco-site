@@ -33,7 +33,7 @@ const isCurrent = (href: string) => path === href || (href !== "/" && path.start
 const forwarded = Astro.request.headers.get("x-wix-forwarded-url");
 const origin = forwarded && URL.canParse(forwarded) ? new URL(forwarded).origin.replace(/^http:/, "https:") : Astro.url.origin;
 const canonical = origin + path;
-const fullTitle = title ? `${title} · A Mulher de Aço` : "A Mulher de Aço — The Woman of Steel";
+const fullTitle = title ? `${title} · A Mulher de Aço` : "A Mulher de Aço · Beyond Borders, Beyond Limits";
 const desc = description ?? settings.seoDescription;
 const ogImage = image ? (image.startsWith("http") ? image : origin + image) : `${origin}/images/edicao-01-capa.webp`;
 const orgLd = {

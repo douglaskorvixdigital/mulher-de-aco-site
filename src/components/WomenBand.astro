@@ -1,0 +1,51 @@
+---
+// A band of portraits: women of many ages and backgrounds. They are licensed stock photographs
+// (Pexels license) used as illustration, never as the women the magazine profiles: they carry no
+// names, and the band says so in small print.
+import { imgSrc } from "../wix/media";
+import { WOMEN_PHOTOS } from "../lib/site";
+
+interface Props { pick?: number[]; kicker?: string; title: string; text?: string; cta?: { label: string; href: string }; tone?: "light" | "mist" }
+const { pick = [0, 1, 2, 3, 4, 5], kicker = "Women everywhere", title, text, cta, tone = "light" } = Astro.props;
+const photos = pick.map((i) => WOMEN_PHOTOS[i]).filter(Boolean);
+---
+<section class:list={["wb", tone === "mist" && "on-mist"]} aria-label={kicker}>
+  <div class="gutter wrap wb-in">
+    <div class="wb-copy" data-reveal>
+      <p class="kicker">{kicker}</p>
+      <h2 class="display wb-title">{title}</h2>
+      {text && <p class="wb-text serif">{text}</p>}
+      {cta && <a class="btn btn-royal" href={cta.href}>{cta.label} <span class="arr" aria-hidden="true">→</span></a>}
+    </div>
+    <ul class="wb-grid" style={`--n:${photos.length}`}>
+      {photos.map((p, i) => (
+        <li data-reveal style={`--d:${i * 60}ms`}>
+          <img src={imgSrc(p.src, 480, 640)} srcset={`${imgSrc(p.src, 320, 427)} 320w, ${imgSrc(p.src, 480, 640)} 480w, ${imgSrc(p.src, 720, 960)} 720w`} sizes="(max-width: 700px) 46vw, 16vw" width="480" height="640" alt={p.alt} loading="lazy" decoding="async" style={p.focus ? `object-position:${p.focus}` : undefined} />
+        </li>
+      ))}
+    </ul>
+    <p class="meta wb-note">Illustrative photographs.</p>
+  </div>
+</section>
+
+<style>
+  .wb { padding-block: clamp(56px, 8vw, 110px); }
+  .wb-in { display: grid; gap: clamp(28px, 4vw, 44px); }
+  .wb-copy { display: grid; gap: 14px; max-width: 760px; justify-items: start; }
+  .wb-title { font-size: clamp(32px, 4.2vw, 58px); line-height: 1.05; margin: 0; }
+  .wb-text { margin: 0; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.55; color: var(--color-muted-foreground); }
+  .wb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 16px); }
+  .wb-grid li { overflow: hidden; border-radius: 2px; background: #EEF4FF; aspect-ratio: 3 / 4; }
+  .wb-grid li:nth-child(even) { transform: translateY(clamp(12px, 2.4vw, 36px)); }
+  .wb-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .wb-note { margin: clamp(8px, 2vw, 28px) 0 0; font-size: 12px; }
+  @media (max-width: 900px) {
+    .wb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .wb-grid li:nth-child(n + 7) { display: none; }
+  }
+  @media (max-width: 560px) {
+    .wb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wb-grid li:nth-child(n + 5) { display: none; }
+    .wb-grid li:nth-child(even) { transform: translateY(18px); }
+  }
+</style>

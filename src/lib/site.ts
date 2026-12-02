@@ -23,6 +23,21 @@ export const NAV = [
 /** The live broadcast: a red button in the header, first in the mobile menu, listed in the footer. */
 export const TV = { href: "/tv", full: "A Mulher de Aço TV — Live", note: "Live broadcasts" } as const;
 
+/** Portraits for the "women everywhere" bands: licensed stock photographs (Pexels license), stored in the
+ *  site's Media Manager. Illustrative only — never presented as the women the magazine profiles. */
+export const WOMEN_PHOTOS: { src: string; alt: string; focus?: string }[] = [
+  { src: "https://static.wixstatic.com/media/25c71c_e0d9535936dd4151af9ced6ccfbba8ba~mv2.jpeg", alt: "A young woman in a denim jacket smiling outdoors at night" },
+  { src: "https://static.wixstatic.com/media/25c71c_ffff994bb7874e8b81aafe791d742759~mv2.jpeg", alt: "An older woman with white hair and a warm smile" },
+  { src: "https://static.wixstatic.com/media/25c71c_476bdadd45ce4877ba53c92bff229dd0~mv2.jpeg", alt: "A woman in a beige blazer standing by an office window", focus: "40% 50%" },
+  { src: "https://static.wixstatic.com/media/25c71c_29c1226865834dad85bf8817d097e47f~mv2.jpeg", alt: "A smiling woman in a headwrap and a striped blouse" },
+  { src: "https://static.wixstatic.com/media/25c71c_8e78978856394c1c9502fb5cfb8b88ca~mv2.jpeg", alt: "A woman athlete in the starting position on a running track" },
+  { src: "https://static.wixstatic.com/media/25c71c_6cba8765fd3f4041a7f3abd3a76f9367~mv2.jpeg", alt: "A woman with a suitcase and handbag checking the time at an airport", focus: "45% 50%" },
+  { src: "https://static.wixstatic.com/media/25c71c_29c5bf2b10aa4b3392f3a86cadde9aba~mv2.jpeg", alt: "A woman with long red hair smiling at a table" },
+  { src: "https://static.wixstatic.com/media/25c71c_2559a392adff410e802402ffe440a548~mv2.jpeg", alt: "A woman with braided hair laughing under evening lights" },
+  { src: "https://static.wixstatic.com/media/25c71c_1ba49b1226804cb0b4056060338e69e9~mv2.jpeg", alt: "Four friends laughing together by a fountain", focus: "55% 50%" },
+  { src: "https://static.wixstatic.com/media/25c71c_b142a55abbe24d699f3a4d475d1011f1~mv2.jpeg", alt: "A woman in sunglasses smiling, close up" },
+];
+
 export const PARTICIPATE = [
   { href: "/share-your-story", label: "Share your story" },
   { href: "/share-your-story?about=someone-else", label: "Nominate a woman" },

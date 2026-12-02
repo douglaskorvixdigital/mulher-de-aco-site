@@ -14,6 +14,7 @@ import { siteContent, liveStories, liveEditions, liveEvents, liveWomen, livePart
 import { getStaff } from "../lib/server/staff";
 import { iso } from "../lib/server/cms";
 import { imgSrc } from "../wix/media";
+import WomenBand from "../components/WomenBand.astro";
 import { fetchProducts } from "../wix/storefront/catalog";
 import type { ProductSummary } from "../wix/storefront/types";
 
@@ -92,13 +93,15 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
         <EditorialPhoto photo={MARIA_PHOTOS.fog2009} ratio="3 / 4" focus="45% 30%" sizes="(max-width: 900px) 44vw, 18vw" class="hf-side" />
       </div>
       <div class="hf-copy">
-        <p class="kicker">The founder</p>
+        <p class="kicker">The woman behind the magazine</p>
         <h2 id="hf-title" class="headline hf-title">{founder.title}</h2>
         {founder.role && <p class="hf-role serif"><em>{founder.role}</em></p>}
         <p class="hf-text serif">Before the magazine, there were road races, start lines and microphones held in front of the crowd.</p>
         <a class="btn btn-royal" href="/about-the-founder">Her story <span class="arr" aria-hidden="true">→</span></a>
       </div>
     </section>
+
+    <WomenBand pick={[0, 1, 2, 3, 4, 5]} title="One woman's story opens the door for many." text="Women of every age and every origin who crossed borders, started over and built something of their own. This magazine is for them — and for everyone who stands beside them." cta={{ label: "Share your story", href: "/share-your-story" }} tone="mist" />
 
     {sections.map((id: string) => {
       if (id === "edition" && edition) return (
@@ -215,9 +218,10 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
         <section class="h-partners gutter wrap section" aria-labelledby="pt-title">
           <span class="rule" aria-hidden="true"></span>
           <div class="pt-grid">
-            <h2 id="pt-title" class="sec-title display pt-title" data-reveal>Your brand in front of women who cross borders.</h2>
+            <h2 id="pt-title" class="sec-title display pt-title" data-reveal>Your brand alongside women who cross borders.</h2>
             <div class="pt-side" data-reveal>
-              <p>Advertising, sponsorship and partnerships in a bilingual magazine read in the United States and beyond.</p>
+              <p>Advertising, sponsorship and partnerships in an international magazine read in the United States and beyond.</p>
+              <p><strong>Open to everyone.</strong> Our readers, partners and sponsors are men and women, businesses and families — everyone who believes in these stories.</p>
               <a class="btn btn-royal" href="/partnerships">Talk to our team <span class="arr" aria-hidden="true">→</span></a>
             </div>
           </div>

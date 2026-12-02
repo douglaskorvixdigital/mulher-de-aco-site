@@ -23,7 +23,11 @@ const format = eventFormat(e);
 const place = [e.venue, e.address, e.city, e.country].filter(Boolean).join(", ") || e.location || "";
 const where = format === "online" ? "Online" : format === "hybrid" ? [place, "and online"].filter(Boolean).join(" ") : place;
 const past = (Date.parse(end ?? start ?? "") || 0) < new Date(new Date().toDateString()).getTime();
-const image = e.image ? imgSrc(e.image, 1600, 1000) : "";
+// An upright image (an invitation, a poster) is shown whole beside the text; a wide one runs across the page.
+const ow = Number(String(e.image ?? "").match(/originWidth=(\d+)/)?.[1]), oh = Number(String(e.image ?? "").match(/originHeight=(\d+)/)?.[1]);
+const tall = ow > 0 && oh > ow * 1.05;
+const image = e.image ? (tall ? imgSrc(e.image, 1000, Math.round((1000 * oh) / ow)) : imgSrc(e.image, 1600, 1000)) : "";
+const body = e.description && !/\[placeholder\]/i.test(String(e.description)) ? paragraphs(e.description) : "";
 const gallery = lines(e.gallery);
 const category = EVENT_CATEGORY[e.category as string] ?? "";
 const ld = {
@@ -57,8 +61,15 @@ const ld = {
       )}
       <AdminTools />
     </header>
-    {image && <figure class="gutter wrap evd-img"><img src={image} alt="" width="1600" height="1000" /></figure>}
-    {e.description && !/\[placeholder\]/i.test(String(e.description)) && <div class="gutter evd-body"><div class="prose" set:html={paragraphs(e.description)} /></div>}
+    {tall ? (
+      <div class="gutter wrap evd-split">
+        <figure class="evd-poster"><img src={image} alt={`Invitation: ${e.title}`} width="1000" height={Math.round((1000 * oh) / ow)} /></figure>
+        {body && <div class="prose" set:html={body} />}
+      </div>
+    ) : <>
+      {image && <figure class="gutter wrap evd-img"><img src={image} alt="" width="1600" height="1000" /></figure>}
+      {body && <div class="gutter evd-body"><div class="prose" set:html={body} /></div>}
+    </>}
     {gallery.length > 0 && (
       <section class="gutter wrap evd-gallery" aria-label="Gallery">
         {gallery.map((g) => <figure class="frame"><img src={imgSrc(g, 800, 600)} alt="" loading="lazy" /></figure>)}
@@ -77,6 +88,10 @@ const ld = {
   .evd-facts dd { margin: 6px 0 0; font-family: var(--font-serif); font-size: 20px; line-height: 1.4; }
   .evd-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
   .evd-img img { width: 100%; max-height: 72vh; object-fit: cover; border-radius: 2px; }
+  .evd-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 80px); align-items: start; padding-bottom: 48px; }
+  .evd-poster { margin: 0; }
+  .evd-poster img { display: block; width: 100%; height: auto; border-radius: 2px; box-shadow: 0 18px 40px -24px rgba(11, 31, 77, .45); }
+  @media (max-width: 860px) { .evd-split { grid-template-columns: minmax(0, 1fr); } .evd-poster { max-width: 520px; } }
   .evd-body { display: grid; justify-items: center; padding-block: 48px; }
   .evd-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .evd-gallery figure { margin: 0; aspect-ratio: 4 / 3; }

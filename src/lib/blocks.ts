@@ -6,7 +6,7 @@ export type Block =
   | { t: "h2"; text: string }
   | { t: "h3"; text: string }
   | { t: "quote"; text: string; cite?: string }
-  | { t: "image"; src: string; alt?: string; caption?: string; credit?: string }
+  | { t: "image"; src: string; alt?: string; caption?: string; credit?: string; align?: "full" | "left" | "right" }
   | { t: "ul" | "ol"; items: string[] }
   | { t: "hr" };
 
@@ -31,7 +31,10 @@ export function blocksOf(v: any): Block[] {
   return arr.filter((b: any) => b && typeof b.t === "string");
 }
 
-export function renderBlocks(v: any, imgSrc: (src: string, w: number) => string = (s) => s): string {
+/** Where an image sits: across the column, or beside the text that follows it (left or right). */
+export const alignOf = (b: any): "full" | "left" | "right" => (b?.align === "left" || b?.align === "right" ? b.align : "full");
+
+export function renderBlocks(v: any, imgSrc: (src: string, w: number, beside?: boolean) => string = (s) => s): string {
   return blocksOf(v)
     .map((b) => {
       switch (b.t) {
@@ -46,7 +49,8 @@ export function renderBlocks(v: any, imgSrc: (src: string, w: number) => string 
         case "image": {
           if (!b.src) return "";
           const meta = [b.caption && `<span class="cap">${inline(b.caption)}</span>`, b.credit && `<span class="credit">${esc(b.credit)}</span>`].filter(Boolean).join(" ");
-          return `<figure class="inline-figure"><img src="${esc(imgSrc(b.src, 1400))}" alt="${esc(b.alt ?? "")}" loading="lazy" decoding="async" />${meta ? `<figcaption>${meta}</figcaption>` : ""}</figure>`;
+          const al = alignOf(b);
+          return `<figure class="inline-figure${al === "full" ? "" : ` fig-${al}`}"><img src="${esc(al === "full" ? imgSrc(b.src, 1400) : imgSrc(b.src, 900, true))}" alt="${esc(b.alt ?? "")}" loading="lazy" decoding="async" />${meta ? `<figcaption>${meta}</figcaption>` : ""}</figure>`;
         }
         case "ul":
         case "ol": {

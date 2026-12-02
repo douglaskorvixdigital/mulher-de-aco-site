@@ -117,3 +117,11 @@ test("public pages never receive the full-edition links", () => {
   assert.equal(ed.flipbookUrl, "https://example.com/book", "the stored item is not mutated");
   assert.equal(publicView("Events", { _id: "e", externalUrl: "https://example.com/e" }).externalUrl, "https://example.com/e", "events keep their public info link");
 });
+
+test("body image beside the text: left/right become a class, anything else stays full width", async () => {
+  const { renderBlocks } = await import("../../src/lib/blocks");
+  const html = (align: any) => renderBlocks([{ t: "image", src: "/a.jpg", align }], (s, w, beside) => `${s}?w=${w}&b=${beside ? 1 : 0}`);
+  assert.match(html("left"), /class="inline-figure fig-left".*b=1/);
+  assert.match(html("right"), /class="inline-figure fig-right"/);
+  for (const a of [undefined, "full", "x\" onload=\"y"]) assert.match(html(a), /class="inline-figure"><img src="\/a\.jpg\?w=1400&amp;b=0"/);
+});

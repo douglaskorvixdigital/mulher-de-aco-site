@@ -1,14 +1,14 @@
 // Module-specific editor: the form is built from the module's field list (src/lib/modules.ts), so an
 // article gets the rich-text editor, an event gets dates and time zones, a podcast gets its audio.
 // The workflow buttons shown depend on the role, and the server re-checks every action.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, Fragment } from "react";
 import type { Field, Module, Status } from "../../lib/modules";
 import { STATUS_LABEL, slugify } from "../../lib/modules";
-import { renderBlocks } from "../../lib/blocks";
+import { renderBlocks, alignOf } from "../../lib/blocks";
 import { adminFetch } from "./api";
 import MediaLibrary from "./MediaLibrary";
 
-type Block = { t: string; text?: string; cite?: string; src?: string; alt?: string; caption?: string; credit?: string; items?: string[] };
+type Block = { t: string; text?: string; cite?: string; src?: string; alt?: string; caption?: string; credit?: string; items?: string[]; align?: "full" | "left" | "right" };
 interface Props {
   module: Module;
   item: Record<string, any> | null;
@@ -300,14 +300,34 @@ const TEXT_TYPES = ["p", "h2", "h3"];
 function RichEditor({ blocks, onChange, disabled }: { blocks: Block[]; onChange: (b: Block[]) => void; disabled?: boolean }) {
   const [picker, setPicker] = useState<number | null>(null);
   const [mode, setMode] = useState<"write" | "preview">("write");
+  // the gap between blocks where the "insert" menu is open (index the new block takes)
+  const [insertAt, setInsertAt] = useState<number | null>(null);
   // the text box the toolbar acts on: the last one focused
   const focused = useRef<{ i: number; el: HTMLTextAreaElement; list: boolean } | null>(null);
   const upd = (i: number, patch: Partial<Block>) => onChange(blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   const add = (t: string, at = blocks.length) => {
     const b: Block = t === "hr" ? { t } : t === "image" ? { t, src: "", alt: "", caption: "", credit: "" } : t === "ul" || t === "ol" ? { t, items: [""] } : { t, text: "" };
     const n = [...blocks]; n.splice(at, 0, b); onChange(n);
+    setInsertAt(null);
     if (t === "image") setPicker(at);
   };
+  /** Move block i so it sits right before block j (j = blocks.length: to the end). */
+  const placeBefore = (i: number, j: number) => {
+    if (j === i || j === i + 1) return;
+    const n = [...blocks]; const [b] = n.splice(i, 1); n.splice(j > i ? j - 1 : j, 0, b); onChange(n);
+  };
+  const excerpt = (b: Block) => { const s = (b.text ?? b.items?.join(" ") ?? "").replace(/[*\[\]]/g, "").trim(); return s.length > 48 ? s.slice(0, 46) + "…" : s || "(empty)"; };
+  const KIND: Record<string, string> = { p: "Paragraph", h2: "Heading", h3: "Subheading", quote: "Quote", ul: "List", ol: "List" };
+  const inserter = (at: number) => (
+    <div className={`be-ins${insertAt === at ? " open" : ""}`}>
+      {insertAt === at ? (
+        <div className="be-ins-menu" role="group" aria-label="Insert a block here">
+          {BLOCK_TYPES.map((x) => <button type="button" key={x.t} className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => add(x.t, at)}>+ {x.label}</button>)}
+          <button type="button" className="be-ins-x" onClick={() => setInsertAt(null)} aria-label="Close">✕</button>
+        </div>
+      ) : <button type="button" className="be-ins-btn" disabled={disabled} onClick={() => setInsertAt(at)} aria-label={`Insert a block at position ${at + 1}`}><span>+</span> Insert here</button>}
+    </div>
+  );
   const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= blocks.length) return; const n = [...blocks]; [n[i], n[j]] = [n[j], n[i]]; onChange(n); };
   const del = (i: number) => { const b = blocks[i]; if ((b.text || b.src || b.items?.some(Boolean)) && !confirm("Remove this block?")) return; onChange(blocks.filter((_, j) => j !== i)); };
   const turnInto = (i: number, t: string) => {
@@ -362,8 +382,9 @@ function RichEditor({ blocks, onChange, disabled }: { blocks: Block[]; onChange:
         blocks.length ? <div className="be-preview prose-preview" dangerouslySetInnerHTML={{ __html: renderBlocks(blocks) }} /> : <p className="muted">Nothing to preview yet.</p>
       ) : <>
         {blocks.length === 0 && <p className="muted">Start writing — add a paragraph below. Pasting text with blank lines between paragraphs creates one block per paragraph.</p>}
-        {blocks.map((b, i) => (
-          <div className={`be-b be-${b.t}`} key={i}>
+        {blocks.map((b, i) => (<Fragment key={i}>
+          {i > 0 && inserter(i)}
+          <div className={`be-b be-${b.t}${b.t === "image" && alignOf(b) !== "full" ? " be-side" : ""}`}>
             <div className="be-tools">
               {[...TEXT_TYPES, "ul", "ol"].includes(b.t) ? (
                 <select className="be-kind-sel" value={b.t} disabled={disabled} onChange={(e) => turnInto(i, e.target.value)} aria-label={`Block ${i + 1} type`}>
@@ -386,6 +407,22 @@ function RichEditor({ blocks, onChange, disabled }: { blocks: Block[]; onChange:
             </>}
             {b.t === "image" && (
               <div className="be-image">
+                <div className="be-place">
+                  <label><span>Layout</span>
+                    <select disabled={disabled} value={alignOf(b)} onChange={(e) => upd(i, { align: e.target.value as Block["align"] })}>
+                      <option value="full">Full width</option>
+                      <option value="left">Left — text beside it</option>
+                      <option value="right">Right — text beside it</option>
+                    </select>
+                  </label>
+                  <label><span>{alignOf(b) === "full" ? "Place before" : "Beside"}</span>
+                    <select disabled={disabled} value={i + 1 < blocks.length ? String(i + 1) : "end"} onChange={(e) => placeBefore(i, e.target.value === "end" ? blocks.length : Number(e.target.value))}>
+                      {blocks.map((x, j) => (j === i || !KIND[x.t] ? null : <option key={j} value={j === i + 1 ? String(i + 1) : String(j)}>{KIND[x.t]}: {excerpt(x)}</option>))}
+                      <option value="end">At the end of the story</option>
+                    </select>
+                  </label>
+                </div>
+                {alignOf(b) !== "full" && <small className="muted">The image sits beside the block chosen and the ones after it (heading and paragraphs), like a magazine page. On phones it goes above them, full width.</small>}
                 {b.src ? <img src={b.src} alt="" /> : <button type="button" className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => setPicker(i)}>Upload or choose image</button>}
                 {b.src && <button type="button" className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => setPicker(i)}>Replace</button>}
                 <input className="input" disabled={disabled} placeholder="Alt text — describe the image" value={b.alt ?? ""} onChange={(e) => upd(i, { alt: e.target.value })} aria-label="Alt text" />
@@ -395,8 +432,9 @@ function RichEditor({ blocks, onChange, disabled }: { blocks: Block[]; onChange:
             )}
             {b.t === "hr" && <hr />}
           </div>
-        ))}
-        <div className="be-add" role="group" aria-label="Add a block">
+        </Fragment>))}
+        <div className="be-add" role="group" aria-label="Add a block at the end">
+          <span className="be-add-l">Add at the end:</span>
           {BLOCK_TYPES.map((x) => <button type="button" key={x.t} className="btn btn-quiet btn-sm" disabled={disabled} onClick={() => add(x.t)}>+ {x.label}</button>)}
         </div>
         <p className="muted be-help">Select words and use B, I or Link — or type **bold**, *italic*, [link text](https://example.com).</p>
@@ -452,7 +490,24 @@ const CSS = `
 .be-quote { font: italic 22px/1.4 var(--font-display) !important; }
 .be-image { display: grid; gap: 8px; }
 .be-image img { max-width: 100%; max-height: 280px; border-radius: 4px; }
-.be-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.be-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.be-add-l { font-size: 12px; color: var(--color-muted-foreground); margin-right: 4px; }
+.be-ins { display: flex; justify-content: center; margin: -4px 0; }
+.be-ins-btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; border: 1px dashed transparent; border-radius: 999px; background: none; color: var(--color-muted-foreground); font: 500 12px var(--font-sans); cursor: pointer; opacity: .55; }
+.be-ins-btn span { font-size: 16px; line-height: 1; }
+.be-ins-btn:hover, .be-ins-btn:focus-visible { opacity: 1; border-color: var(--color-royal); color: var(--color-royal); background: #fff; }
+.be-ins.open { margin: 2px 0; }
+.be-ins-menu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 8px; border: 1px dashed var(--color-royal); border-radius: 6px; background: #F5F7FC; }
+.be-ins-x { width: 30px; height: 30px; border: 1px solid var(--color-border); border-radius: 4px; background: #fff; cursor: pointer; }
+.be-place { display: flex; flex-wrap: wrap; gap: 10px; }
+.be-place label { display: grid; gap: 4px; flex: 1 1 220px; font-size: 12px; color: var(--color-muted-foreground); }
+.be-place select { height: 38px; border: 1px solid var(--color-border); border-radius: 4px; background: #fff; padding: 0 8px; font: 14px var(--font-sans); color: var(--color-ink); max-width: 100%; }
+.be-side { border-left: 3px solid var(--color-royal); }
+.be-preview { display: flow-root; }
+.be-preview figure { margin: 1em 0; }
+.be-preview figure.fig-left { float: left; width: 46%; margin: .3em 1.4em 1em 0; }
+.be-preview figure.fig-right { float: right; width: 46%; margin: .3em 0 1em 1.4em; }
+.be-preview hr { clear: both; }
 .be-help { font-size: 12px; margin: 0; }
 .be-preview { padding: 20px; background: #fff; border: 1px solid var(--color-border); border-radius: 6px; font: 18px/1.7 var(--font-serif); color: var(--color-ink); overflow-wrap: anywhere; }
 .be-preview h2 { font: 30px/1.2 var(--font-display); margin: 1.2em 0 .4em; }

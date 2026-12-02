@@ -213,6 +213,16 @@
   .prose figure img { width: 100%; border-radius: 2px; }
   .prose figcaption { margin-top: 10px; font-family: var(--font-sans); font-size: 13px; line-height: 1.5; color: var(--color-muted-foreground); }
   .prose figcaption .credit::before { content: "· "; }
+  /* an image beside the text: the paragraphs after it wrap around it; on phones it goes back across the column */
+  .prose { display: flow-root; }
+  .dropcap > p:first-child { display: flow-root; }
+  .prose figure.fig-left, .prose figure.fig-right { clear: both; margin: .35em 0 1.2em; }
+  @media (min-width: 700px) {
+    .prose figure.fig-left { float: left; width: 47%; margin: .35em 1.6em 1em 0; }
+    .prose figure.fig-right { float: right; width: 47%; margin: .35em 0 1em 1.6em; }
+    .prose figure.fig-left + *, .prose figure.fig-right + * { margin-top: 0; }
+    .prose hr, .prose figure.inline-figure:not(.fig-left):not(.fig-right) { clear: both; }
+  }
   .dropcap > p:first-child::first-letter { float: left; font-family: var(--font-display); font-variation-settings: "opsz" 96, "SOFT" 50; font-size: 4.6em; line-height: .82; padding: .06em .08em 0 0; color: var(--color-royal); }
 
   /* forms */

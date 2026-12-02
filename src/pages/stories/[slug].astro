@@ -40,6 +40,13 @@ const portraitCover = !!coverImg && coverImg.height > coverImg.width;
 const sources = lines(story.sources);
 const tags = lines(story.tags).slice(0, 20);
 const gallery = lines(story.gallery).slice(0, 30);
+// Body images: across the column they are cropped to 3:2; beside the text they keep their own shape
+// (a newspaper page stays upright), from the size the media library recorded.
+const bodyImg = (src: string, w: number, beside?: boolean) => {
+  if (!beside) return imgSrc(src, w, Math.round(w * 0.66));
+  const ow = Number(src.match(/originWidth=(\d+)/)?.[1]), oh = Number(src.match(/originHeight=(\d+)/)?.[1]);
+  return imgSrc(src, w, Math.round(w * (ow > 0 && oh > 0 ? oh / ow : 1.33)));
+};
 const shareImage = story.ogImage ? imgSrc(story.ogImage, 1200, 630) : cover;
 
 // the series, in order (staff previewing see every part; readers only live ones)
@@ -111,7 +118,7 @@ const ld = {
     )}
 
     <div class="gutter s-body-wrap">
-      <div class="prose dropcap s-body" lang={langCode} set:html={renderBlocks(body, (src, w) => imgSrc(src, w, Math.round(w * 0.66)))} />
+      <div class="prose dropcap s-body" lang={langCode} set:html={renderBlocks(body, bodyImg)} />
 
       {gallery.length > 0 && (
         <section class="s-gallery" aria-label="Gallery">

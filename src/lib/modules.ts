@@ -230,8 +230,10 @@ export const MODULES: Record<string, Module> = {
     dateField: "publishDate",
     fields: [
       { key: "name", label: "Name", type: "text", required: true },
+      { key: "headline", label: "Headline", type: "text", help: "Optional editorial title shown above the profile, e.g. “Name: four decades of…”. Leave empty to show the name." },
       { key: "summary", label: "Short introduction", type: "textarea", max: 280 },
-      { key: "story", label: "Story", type: "textarea" },
+      { key: "story", label: "Story", type: "textarea", help: "One paragraph per line. A line starting with “## ” is a section title. Put [[quote]] on its own line to place her quote there." },
+      { key: "photoAlt", label: "Portrait description (alt text)", type: "text", help: "Describe the photo for readers who can't see it." },
       { key: "achievements", label: "Achievements", type: "textarea", help: "One per line. Only what she has confirmed." },
       { key: "quote", label: "Quote", type: "textarea", help: "Only words she approved for publication." },
       { key: "links", label: "Links", type: "list", help: "One link per line (website, social profiles)." },

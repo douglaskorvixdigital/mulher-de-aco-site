@@ -13,7 +13,7 @@ export const NAV = [
     children: [
       { href: "/about", label: "About us" },
       { href: "/mission-vision", label: "Mission & vision" },
-      { href: "/about-the-founder", label: "Founder" },
+      { href: "/about-the-founder", label: "Foundress" },
       { href: "/contact", label: "Contact" },
     ],
   },

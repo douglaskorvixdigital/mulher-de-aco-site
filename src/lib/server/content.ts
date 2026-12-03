@@ -84,7 +84,7 @@ export const DEFAULTS = {
     heroPrimaryHref: "/magazine",
     heroSecondaryLabel: "Advertise with us",
     heroSecondaryHref: "/partnerships",
-    missionLine: "Born from one woman's story, it exists to give visibility to the stories of many women.",
+    missionLine: "Born from one woman's story, it exists to give exposure to the stories of many women.",
     featuredStorySlug: "",
     featuredEditionSlug: "",
     sections: [
@@ -101,11 +101,11 @@ export const DEFAULTS = {
   about: {
     title: "About A Mulher de Aço",
     intro: "A Mulher de Aço is an international magazine made by and about women who rebuilt their lives across borders.",
-    body: "The magazine comes first: quarterly international editions, built from the lived experience of migration.\nAround it, the portal gathers reporting, profiles of Women of Steel, events and a community of readers who recognise themselves in these stories.\nIt was born from one woman's story, and exists to give visibility to the stories of many women.",
+    body: "The magazine comes first: quarterly international editions, built from the lived experience of migration.\nAround it, the portal gathers reporting, profiles of Women of Steel, events and a community of readers who recognise themselves in these stories.\nIt was born from one woman's story, and exists to give exposure to the stories of many women.",
   },
   mission: {
     title: "Mission & Vision",
-    mission: "To give visibility to the stories of women who rebuilt their lives across borders — in their own words, with care and with their approval.",
+    mission: "To give exposure to the stories of women who rebuilt their lives across borders — in their own words, with care and with their approval.",
     vision: "",
     values: [] as string[],
     commitments: "Nothing about a woman we portray is published without her approval.",
@@ -113,7 +113,7 @@ export const DEFAULTS = {
   founder: {
     title: "Maria Barile",
     role: "She founded A Mulher de Aço",
-    intro: "Maria Barile created A Mulher de Aço to give visibility to the stories of women who rebuilt their lives across borders.",
+    intro: "Maria Barile created A Mulher de Aço to give exposure to the stories of women who rebuilt their lives across borders.",
     body: "",
     portrait: "",
     storySeries: "A Story That Connects With Yours",

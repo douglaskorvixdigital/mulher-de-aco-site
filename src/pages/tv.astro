@@ -3,6 +3,9 @@
 // channel is on air, so starting a live on the phone is all it takes; off air, the page says so.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { LIVE_EMBED, SUBSCRIBE_URL, CHANNEL_URL } from "../lib/youtube";
+// Recording of a Facebook live shared by the magazine (the broadcast has ended); Facebook's own public embed player, with a direct link as fallback.
+const FB_LIVE_URL = "https://www.facebook.com/reel/1159847066457420/";
+const FB_EMBED = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(FB_LIVE_URL)}&show_text=false&width=360`;
 ---
 <SiteLayout title="A Mulher de Aço TV — Live" description="International journalism and media: the live broadcasts of A Mulher de Aço, as they happen.">
   <header class="page-head gutter wrap">
@@ -23,6 +26,15 @@ import { LIVE_EMBED, SUBSCRIBE_URL, CHANNEL_URL } from "../lib/youtube";
       </div>
     </div>
     <noscript><p>This page needs JavaScript to show the broadcast. <a class="link" href={CHANNEL_URL}>Watch on YouTube</a>.</p></noscript>
+  </section>
+
+  <section class="gutter wrap fb" aria-labelledby="fb-title">
+    <p class="lv-status fb-status">Recorded on Facebook</p>
+    <h2 class="serif fb-title" id="fb-title">Watch the replay of our Facebook live</h2>
+    <div class="fb-stage">
+      <iframe src={FB_EMBED} title="Replay of the A Mulher de Aço live broadcast on Facebook" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="fb-alt">Not playing? <a class="link" href={FB_LIVE_URL} target="_blank" rel="noopener noreferrer">Watch it directly on Facebook ↗</a></p>
   </section>
 </SiteLayout>
 
@@ -90,5 +102,11 @@ import { LIVE_EMBED, SUBSCRIBE_URL, CHANNEL_URL } from "../lib/youtube";
   .lv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
   .lv-red { background: #C4161C; color: #fff; }
   .lv-red:hover { background: #A81217; }
+  .fb { padding-block: 0 clamp(56px, 8vw, 110px); display: grid; gap: 14px; justify-items: start; }
+  .fb-status { color: var(--color-muted-foreground); }
+  .fb-title { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.2; color: var(--color-ink); }
+  .fb-stage { width: min(100%, 360px); aspect-ratio: 9 / 16; border-radius: 4px; background: #0B1F4D; overflow: hidden; }
+  .fb-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .fb-alt { margin: 0; font-size: 16px; color: var(--color-muted-foreground); }
   @media (prefers-reduced-motion: reduce) { .lv-dot { animation: none !important; } }
 </style>

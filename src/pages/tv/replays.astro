@@ -1,0 +1,138 @@
+---
+// A Mulher de Aço TV — replays: every recorded broadcast, from every platform, in one catalog from the newest. Each card
+// is a still, a title and the platform; the player loads only when the visitor picks a video. A platform that will not
+// play the video inside the site gets a link to watch it there. Without JavaScript every card is a link to the source.
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { BROADCASTS, PLATFORM_NAME, orderBroadcasts, watchUrl, embedUrl, thumbUrl } from "../../lib/broadcasts";
+const replays = orderBroadcasts(BROADCASTS).filter((b) => !b.live);
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Puerto_Rico" });
+---
+<SiteLayout title="A Mulher de Aço TV — Replays" description="Replays of the live broadcasts of A Mulher de Aço, from every platform, newest first.">
+  <header class="page-head gutter wrap">
+    <p class="kicker"><a class="rp-back" href="/tv">A Mulher de Aço TV</a></p>
+    <h1 class="display">Replays</h1>
+    <p class="dek">Our live broadcasts, recorded. Choose one to watch.</p>
+  </header>
+
+  <section class="gutter wrap rp" aria-label="Replays, newest first">
+    {replays.length === 0 && <p class="rp-empty">No replays yet. <a class="link" href="/tv">Back to A Mulher de Aço TV</a></p>}
+    <ol class="rp-grid">
+      {replays.map((b) => (
+        <li>
+          <a class="rp-card" href={watchUrl(b)} target="_blank" rel="noopener noreferrer"
+            data-play={b.embeddable === false ? "" : embedUrl(b)} data-shape={b.shape} data-title={b.title}
+            data-platform={b.platform} data-platform-name={PLATFORM_NAME[b.platform]}
+            data-meta={[day(b.startedAt), b.duration, b.event].filter(Boolean).join(" · ")}>
+            <span class="rp-thumb">
+              <img src={thumbUrl(b)} alt="" width="640" height="360" loading="lazy" decoding="async" />
+              <span class="rp-play" aria-hidden="true"></span>
+              {b.duration && <span class="rp-dur">{b.duration}</span>}
+            </span>
+            <span class="rp-plat" data-platform={b.platform}>{PLATFORM_NAME[b.platform]}</span>
+            <span class="rp-t">{b.title}</span>
+            <span class="rp-meta"><time datetime={b.startedAt}>{day(b.startedAt)}</time></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <dialog class="rp-dialog" aria-labelledby="rp-d-title" data-dialog>
+    <div class="rp-d-box">
+      <div class="rp-d-head">
+        <span class="rp-plat" data-d-platform></span>
+        <button type="button" class="rp-close" data-close aria-label="Close the player">×</button>
+      </div>
+      <div class="rp-d-stage" data-d-stage></div>
+      <h2 class="serif rp-d-title" id="rp-d-title" data-d-title></h2>
+      <p class="rp-d-meta" data-d-meta></p>
+      <a class="rp-d-src" data-d-src href="#" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+  </dialog>
+</SiteLayout>
+
+<script>
+  // Picking a card opens the player in a dialog; closing it removes the player, so nothing keeps playing.
+  const dialog = document.querySelector<HTMLDialogElement>("[data-dialog]")!;
+  const stage = dialog.querySelector<HTMLElement>("[data-d-stage]")!;
+  const q = (k: string) => dialog.querySelector<HTMLElement>(`[data-d-${k}]`)!;
+  let opener: HTMLElement | null = null;
+
+  function open(card: HTMLAnchorElement) {
+    const d = card.dataset;
+    opener = card;
+    q("platform").textContent = d.platformName!;
+    q("platform").dataset.platform = d.platform;
+    q("title").textContent = d.title!;
+    q("meta").textContent = d.meta!;
+    const src = q("src") as HTMLAnchorElement;
+    src.href = card.href;
+    src.textContent = `Watch on ${d.platformName} ↗`;
+    stage.dataset.shape = d.shape;
+    if (d.play) {
+      const f = document.createElement("iframe");
+      f.src = d.play;
+      f.title = `Replay: ${d.title}`;
+      f.allow = "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen";
+      f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      stage.replaceChildren(f);
+    } else {
+      const p = document.createElement("p");
+      p.className = "rp-blocked";
+      p.textContent = `${d.platformName} plays this video only on its own site. Use the link below to watch it there.`;
+      stage.replaceChildren(p);
+    }
+    dialog.showModal();
+  }
+  function close() { dialog.close(); }
+  dialog.addEventListener("close", () => { stage.replaceChildren(); opener?.focus(); });
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); });
+  dialog.querySelector("[data-close]")!.addEventListener("click", close);
+  document.querySelectorAll<HTMLAnchorElement>(".rp-card").forEach((a) => a.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    open(a);
+  }));
+</script>
+
+<style>
+  .rp-back { color: inherit; text-decoration: none; }
+  .rp-back::before { content: "← "; }
+  .rp-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rp { padding-block: clamp(32px, 5vw, 64px) clamp(56px, 8vw, 110px); }
+  .rp-empty { margin: 0; font-size: 17px; color: var(--color-muted-foreground); }
+  .rp-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(20px, 2.4vw, 28px) clamp(16px, 2vw, 24px); grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  @media (min-width: 700px) { .rp-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } }
+  .rp-card { display: grid; gap: 8px; justify-items: start; color: var(--color-ink); text-decoration: none; border-radius: 6px; }
+  .rp-card:focus-visible { outline: 2px solid var(--color-royal, #1748C9); outline-offset: 4px; }
+  .rp-thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; background: #0B1F4D; }
+  .rp-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--ease-out, ease-out); }
+  .rp-card:hover .rp-thumb img { transform: scale(1.04); }
+  .rp-play { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(11, 31, 77, .72); box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); transition: background-color .2s ease; }
+  .rp-play::after { content: ""; position: absolute; left: 18px; top: 14px; border-style: solid; border-width: 9px 0 9px 14px; border-color: transparent transparent transparent #fff; }
+  .rp-card:hover .rp-play { background: #C4161C; }
+  .rp-dur { position: absolute; right: 8px; bottom: 8px; padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .72); color: #fff; font: 600 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+  .rp-plat { display: inline-flex; padding: 4px 8px; border-radius: 999px; font: 600 11px/1 var(--font-sans); letter-spacing: .05em; text-transform: uppercase; background: #EEF2FA; color: var(--color-ink); }
+  .rp-plat[data-platform="facebook"] { background: #E7F0FF; color: #0B4FB3; }
+  .rp-plat[data-platform="youtube"] { background: #FDECEC; color: #A81217; }
+  .rp-t { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  @media (min-width: 700px) { .rp-t { font-size: 16px; } }
+  @media (max-width: 699px) { .rp-play { width: 38px; height: 38px; margin: -19px 0 0 -19px; } .rp-play::after { left: 15px; top: 11px; border-width: 8px 0 8px 12px; } }
+  .rp-meta { font-size: 13px; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
+
+  .rp-dialog { margin: auto; width: min(100vw - 24px, 960px); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 6px; background: #fff; color: var(--color-ink); }
+  .rp-dialog::backdrop { background: rgba(6, 15, 38, .82); }
+  .rp-d-box { display: grid; gap: 10px; padding: clamp(14px, 2vw, 22px); }
+  .rp-d-head { display: flex; align-items: center; justify-content: space-between; }
+  .rp-close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #EEF2FA; color: var(--color-ink); font-size: 26px; line-height: 1; cursor: pointer; }
+  .rp-close:hover { background: #DDE5F5; }
+  .rp-d-stage { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 230px); border-radius: 4px; background: #0B1F4D; overflow: hidden; }
+  .rp-d-stage[data-shape="portrait"] { justify-self: center; aspect-ratio: 9 / 16; width: min(100%, 405px, calc((100dvh - 230px) * 9 / 16)); }
+  .rp-d-stage :global(iframe) { display: block; border: 0; width: 100%; height: 100%; }
+  .rp-d-stage :global(.rp-blocked) { max-width: 420px; margin: 0; padding: 24px; text-align: center; color: #fff; font-size: 16px; line-height: 1.5; }
+  .rp-d-title { margin: 4px 0 0; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.2; }
+  .rp-d-meta { margin: 0; font-size: 14px; color: var(--color-muted-foreground); }
+  .rp-d-src { justify-self: start; font: 600 15px/1.2 var(--font-sans); color: var(--color-ink); text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .rp-card:hover .rp-thumb img { transform: none; } }
+</style>

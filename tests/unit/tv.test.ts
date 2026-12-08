@@ -20,7 +20,7 @@ test("the channel is the official one, on the privacy-enhanced player", () => {
 });
 
 // One list for every platform: live first, then replays from the newest.
-import { BROADCASTS, orderBroadcasts, watchUrl, embedUrl, type Broadcast } from "../../src/lib/broadcasts";
+import { BROADCASTS, orderBroadcasts, watchUrl, embedUrl, thumbUrl, type Broadcast } from "../../src/lib/broadcasts";
 const b = (p: Partial<Broadcast>): Broadcast => ({ platform: "facebook", id: "1", title: "t", summary: "s", startedAt: "2026-12-01T00:00:00Z", shape: "landscape", ...p });
 
 test("a live Facebook broadcast comes first, then replays of both platforms from the newest", () => {
@@ -48,4 +48,10 @@ test("every broadcast links to its platform and plays in that platform's player"
   assert.equal(watchUrl(yt), "https://www.youtube.com/watch?v=abc");
   assert.ok(embedUrl(yt).startsWith("https://www.youtube-nocookie.com/embed/abc"));
   assert.equal(watchUrl(b({ url: "https://www.facebook.com/other/videos/9/" })), "https://www.facebook.com/other/videos/9/");
+});
+test("every replay has a still: a saved frame for Facebook, YouTube's own thumbnail", async () => {
+  const { existsSync } = await import("node:fs");
+  for (const x of BROADCASTS.filter((y) => y.platform === "facebook" && !y.thumb)) assert.ok(existsSync("public" + thumbUrl(x)), thumbUrl(x));
+  assert.equal(thumbUrl(b({ platform: "youtube", id: "abc" })), "https://i.ytimg.com/vi/abc/hqdefault.jpg");
+  assert.equal(thumbUrl(b({ thumb: "/x.jpg" })), "/x.jpg");
 });

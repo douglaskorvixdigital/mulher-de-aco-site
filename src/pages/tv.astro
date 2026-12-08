@@ -1,15 +1,12 @@
 ---
-// A Mulher de Aço TV: one section for every broadcast, from every platform. Live broadcasts come first with a "Live"
-// badge, then replays from the newest. The YouTube channel's live is detected by YouTube's own player; Facebook (and
-// any other platform) is live while its entry in ../lib/broadcasts says so. "Off air" shows only when nothing is live,
-// and the replays stay visible in every state. Every card links to the video on its platform, so a video the platform
-// will not play inside the site can still be watched there.
+// A Mulher de Aço TV: what is live now, from every platform, and a way to the replays. The YouTube channel's live is
+// detected by YouTube's own player; Facebook (and any other platform) is live while its entry in ../lib/broadcasts says
+// so. "Off air" shows only when nothing is live. The "Watch replays" button sits under the player or the off-air
+// notice and is there in every state; the replays themselves are on /tv/replays.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { LIVE_EMBED, SUBSCRIBE_URL, CHANNEL_URL } from "../lib/youtube";
 import { BROADCASTS, PLATFORM_NAME, orderBroadcasts, watchUrl, embedUrl } from "../lib/broadcasts";
-const list = orderBroadcasts(BROADCASTS);
-const liveCount = list.filter((b) => b.live).length;
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Puerto_Rico" });
+const lives = orderBroadcasts(BROADCASTS).filter((b) => b.live);
 ---
 <SiteLayout title="A Mulher de Aço TV — Live" description="International journalism and media: the live broadcasts of A Mulher de Aço, as they happen, and their replays.">
   <header class="page-head gutter wrap">
@@ -18,52 +15,41 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: 
     <p class="dek">International coverage, live, as it happens.</p>
   </header>
 
-  <section class="gutter wrap tv" aria-labelledby="tv-title" data-tv data-live={LIVE_EMBED} data-listed-live={liveCount} data-state={liveCount ? "on" : "checking"} data-yt="checking">
-    <p class="tv-status" role="status"><span class="tv-dot" aria-hidden="true"></span><span data-status>{liveCount ? "Live now" : "Checking whether we are on air…"}</span></p>
+  <section class="gutter wrap tv" aria-label="Live broadcast" data-tv data-live={LIVE_EMBED} data-listed-live={lives.length} data-state={lives.length ? "on" : "checking"} data-yt="checking">
+    <p class="tv-status" role="status"><span class="tv-dot" aria-hidden="true"></span><span data-status>{lives.length ? "Live now" : "Checking whether we are on air…"}</span></p>
+
+    <div class="tv-lives">
+      <figure class="tv-live-item" data-yt-card>
+        <div class="tv-stage" data-shape="landscape" data-yt-stage></div>
+        <figcaption class="tv-cap"><span class="tv-plat" data-platform="youtube">YouTube</span><span class="tv-badge"><span class="tv-dot" aria-hidden="true"></span>Live</span><span class="tv-cap-t">A Mulher de Aço TV</span></figcaption>
+      </figure>
+      {lives.map((b) => (
+        <figure class="tv-live-item">
+          <div class="tv-stage" data-shape={b.shape}>
+            {b.embeddable === false
+              ? <a class="tv-blocked" href={watchUrl(b)} target="_blank" rel="noopener noreferrer">{PLATFORM_NAME[b.platform]} plays this broadcast only on its own site.<span class="btn tv-red">Watch on {PLATFORM_NAME[b.platform]} <span aria-hidden="true">↗</span></span></a>
+              : <iframe src={embedUrl(b)} title={`Live: ${b.title}`} allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>}
+          </div>
+          <figcaption class="tv-cap">
+            <span class="tv-plat" data-platform={b.platform}>{PLATFORM_NAME[b.platform]}</span><span class="tv-badge"><span class="tv-dot" aria-hidden="true"></span>Live</span>
+            <span class="tv-cap-t">{b.title}</span>
+            <a class="tv-src" href={watchUrl(b)} target="_blank" rel="noopener noreferrer">Watch on {PLATFORM_NAME[b.platform]} <span aria-hidden="true">↗</span></a>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+
     <div class="tv-off">
       <p class="serif tv-off-t">There is no live broadcast right now.</p>
-      <p>When we go live, the broadcast appears here, first in the list. Subscribe to our YouTube channel to be told when it starts.</p>
+      <p>When we go live, the broadcast appears here. Subscribe to our YouTube channel to be told when it starts.</p>
       <div class="tv-actions">
         <a class="btn tv-red" href={SUBSCRIBE_URL} target="_blank" rel="noopener noreferrer">Subscribe to our YouTube Channel <span class="arr" aria-hidden="true">↗</span></a>
         <button type="button" class="btn btn-quiet" data-retry>Check again</button>
       </div>
     </div>
 
-    <h2 class="serif tv-title" id="tv-title">Live broadcasts and replays</h2>
-    <ol class="tv-grid">
-      <li class="tv-card is-live" data-yt-card>
-        <div class="tv-stage" data-shape="landscape" data-yt-stage></div>
-        <div class="tv-body">
-          <p class="tv-tags"><span class="tv-plat" data-platform="youtube">YouTube</span><span class="tv-live"><span class="tv-dot" aria-hidden="true"></span>Live</span></p>
-          <h3 class="tv-t">A Mulher de Aço TV, live on YouTube</h3>
-          <p class="tv-s">The channel's broadcast, as it happens.</p>
-          <a class="tv-src" href={CHANNEL_URL} target="_blank" rel="noopener noreferrer">Watch on YouTube <span aria-hidden="true">↗</span></a>
-        </div>
-      </li>
-      {list.map((b) => (
-        <li class:list={["tv-card", { "is-live": b.live }]}>
-          <div class="tv-stage" data-shape={b.shape}>
-            {b.embeddable === false
-              ? <a class="tv-blocked" href={watchUrl(b)} target="_blank" rel="noopener noreferrer">{PLATFORM_NAME[b.platform]} plays this video only on its own site.<span class="btn tv-red">Watch on {PLATFORM_NAME[b.platform]} <span aria-hidden="true">↗</span></span></a>
-              : <iframe src={embedUrl(b)} title={`${b.live ? "Live" : "Replay"}: ${b.title}`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>}
-          </div>
-          <div class="tv-body">
-            <p class="tv-tags">
-              <span class="tv-plat" data-platform={b.platform}>{PLATFORM_NAME[b.platform]}</span>
-              {b.live ? <span class="tv-live"><span class="tv-dot" aria-hidden="true"></span>Live</span> : <span class="tv-replay">Replay</span>}
-            </p>
-            <h3 class="tv-t">{b.title}</h3>
-            <p class="tv-s">{b.summary}</p>
-            <p class="tv-meta">
-              <time datetime={b.startedAt}>{day(b.startedAt)}</time>{b.duration && !b.live && <> · {b.duration}</>}
-              {b.event && <><br />{b.event}{b.reporter && <> · by {b.reporter}</>}</>}
-            </p>
-            <a class="tv-src" href={watchUrl(b)} target="_blank" rel="noopener noreferrer">Watch on {PLATFORM_NAME[b.platform]} <span aria-hidden="true">↗</span></a>
-          </div>
-        </li>
-      ))}
-    </ol>
-    <noscript><p class="tv-s">Without JavaScript the page cannot check whether the YouTube channel is live. <a class="link" href={CHANNEL_URL}>Watch on YouTube</a>.</p></noscript>
+    <p class="tv-replays"><a class="btn btn-royal" href="/tv/replays">Watch replays <span class="arr" aria-hidden="true">→</span></a></p>
+    <noscript><p class="tv-note">Without JavaScript the page cannot check whether the YouTube channel is live. <a class="link" href={CHANNEL_URL}>Watch on YouTube</a>.</p></noscript>
   </section>
 </SiteLayout>
 
@@ -125,8 +111,29 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: 
   .tv-status { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: 600 14px/1 var(--font-sans); letter-spacing: .04em; color: var(--color-muted-foreground); }
   .tv-dot { width: 11px; height: 11px; border-radius: 50%; background: #9AA6BF; flex: none; }
   [data-state="on"] .tv-status { color: #B0141A; }
-  [data-state="on"] .tv-status .tv-dot, .tv-live .tv-dot { background: #C4161C; animation: tv-pulse 1.8s ease-out infinite; }
-  @keyframes tv-pulse { 0% { box-shadow: 0 0 0 0 rgba(196, 22, 28, .55); } 100% { box-shadow: 0 0 0 10px rgba(196, 22, 28, 0); } }
+  [data-state="on"] .tv-status .tv-dot { background: #C4161C; animation: tv-pulse 1.8s ease-out infinite; }
+  @keyframes tv-pulse { 0% { box-shadow: 0 0 0 0 rgba(196, 22, 28, .55); } 100% { box-shadow: 0 0 0 12px rgba(196, 22, 28, 0); } }
+
+  .tv-lives { display: grid; gap: clamp(24px, 3vw, 40px); }
+  [data-state="off"] .tv-lives { display: none; }
+  .tv-live-item { margin: 0; display: grid; gap: 12px; }
+  /* YouTube's player stays out of sight while it is asked whether the channel is live, and goes away when it is not */
+  [data-yt="checking"] [data-yt-card] { position: absolute; left: -10000px; width: 640px; opacity: 0; pointer-events: none; }
+  [data-yt="off"] [data-yt-card] { display: none; }
+  .tv-stage { width: 100%; max-width: 1180px; aspect-ratio: 16 / 9; border-radius: 4px; background: #0B1F4D; overflow: hidden; display: grid; place-items: center; }
+  .tv-stage[data-shape="portrait"] { width: min(100%, 420px); aspect-ratio: 9 / 16; }
+  .tv-stage :global(iframe) { display: block; width: 100%; height: 100%; border: 0; }
+  .tv-blocked { display: grid; gap: 16px; justify-items: center; padding: 24px; text-align: center; color: #fff; font-size: 16px; line-height: 1.45; text-decoration: none; }
+  .tv-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .tv-plat, .tv-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font: 600 12px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
+  .tv-plat { background: #EEF2FA; color: var(--color-ink); }
+  .tv-plat[data-platform="facebook"] { background: #E7F0FF; color: #0B4FB3; }
+  .tv-plat[data-platform="youtube"] { background: #FDECEC; color: #A81217; }
+  .tv-badge { background: #C4161C; color: #fff; }
+  .tv-badge .tv-dot { width: 7px; height: 7px; background: #fff; animation: tv-pulse 1.8s ease-out infinite; }
+  .tv-cap-t { font-size: 18px; font-weight: 600; color: var(--color-ink); }
+  .tv-src { font: 600 15px/1.2 var(--font-sans); color: var(--color-ink); text-underline-offset: 3px; }
+
   .tv-off { display: none; gap: 14px; max-width: 720px; }
   [data-state="off"] .tv-off { display: grid; }
   .tv-off p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--color-muted-foreground); }
@@ -134,30 +141,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: 
   .tv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
   .tv-red { background: #C4161C; color: #fff; }
   .tv-red:hover { background: #A81217; }
-  .tv-title { margin: 12px 0 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.2; color: var(--color-ink); }
-
-  .tv-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(20px, 2.4vw, 32px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
-  .tv-card { display: grid; gap: 14px; }
-  /* YouTube's card stays out of sight while its player is asked whether the channel is live, and goes away when it is not */
-  [data-yt="checking"] [data-yt-card] { position: absolute; left: -10000px; width: 320px; opacity: 0; pointer-events: none; }
-  [data-yt="off"] [data-yt-card] { display: none; }
-  .tv-stage { aspect-ratio: 4 / 5; border-radius: 4px; background: #0B1F4D; overflow: hidden; display: grid; place-items: center; }
-  .tv-stage iframe { display: block; border: 0; width: 100%; aspect-ratio: 16 / 9; }
-  .tv-stage[data-shape="portrait"] iframe { width: auto; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; }
-  .tv-card.is-live .tv-stage { box-shadow: 0 0 0 3px #C4161C; }
-  .tv-blocked { display: grid; gap: 16px; justify-items: center; padding: 24px; text-align: center; color: #fff; font-size: 16px; line-height: 1.45; text-decoration: none; }
-  .tv-body { display: grid; gap: 8px; justify-items: start; }
-  .tv-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-  .tv-plat, .tv-live, .tv-replay { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font: 600 12px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
-  .tv-plat { background: #EEF2FA; color: var(--color-ink); }
-  .tv-plat[data-platform="facebook"] { background: #E7F0FF; color: #0B4FB3; }
-  .tv-plat[data-platform="youtube"] { background: #FDECEC; color: #A81217; }
-  .tv-live { background: #C4161C; color: #fff; }
-  .tv-live .tv-dot { width: 7px; height: 7px; background: #fff !important; }
-  .tv-replay { background: transparent; color: var(--color-muted-foreground); box-shadow: inset 0 0 0 1px var(--color-border); }
-  .tv-t { margin: 0; font-size: 19px; line-height: 1.3; color: var(--color-ink); }
-  .tv-s { margin: 0; font-size: 15px; line-height: 1.5; color: var(--color-muted-foreground); }
-  .tv-meta { margin: 0; font-size: 14px; line-height: 1.5; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
-  .tv-src { font: 600 15px/1.2 var(--font-sans); color: var(--color-ink); text-underline-offset: 3px; }
+  .tv-replays { margin: 8px 0 0; padding-top: 20px; border-top: 1px solid var(--color-border); }
+  .tv-note { margin: 0; font-size: 15px; color: var(--color-muted-foreground); }
   @media (prefers-reduced-motion: reduce) { .tv-dot { animation: none !important; } }
 </style>

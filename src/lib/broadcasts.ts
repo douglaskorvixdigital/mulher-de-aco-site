@@ -15,6 +15,7 @@ export type Broadcast = {
   reporter?: string;
   live?: boolean; // on air right now: set while it lasts, remove when it ends
   embeddable?: boolean; // false when the platform refuses to play it inside the site
+  thumb?: string; // still image for the replay card; Facebook: public/images/tv/<id>.webp, YouTube: its own thumbnail
 };
 
 export const PLATFORM_NAME: Record<Platform, string> = { facebook: "Facebook", youtube: "YouTube" };
@@ -45,5 +46,9 @@ export const watchUrl = (b: Broadcast) =>
 
 export const embedUrl = (b: Broadcast) =>
   b.platform === "facebook"
-    ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(watchUrl(b))}&show_text=false&width=${b.shape === "portrait" ? 270 : 480}`
+    ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(watchUrl(b))}&show_text=false&width=${b.shape === "portrait" ? 360 : 560}`
     : `https://www.youtube-nocookie.com/embed/${b.id}?playsinline=1`;
+
+/** The card's still: the entry's own, YouTube's thumbnail, or a frame saved in public/images/tv/<id>.webp. */
+export const thumbUrl = (b: Broadcast) =>
+  b.thumb ?? (b.platform === "youtube" ? `https://i.ytimg.com/vi/${b.id}/hqdefault.jpg` : `/images/tv/${b.id}.webp`);

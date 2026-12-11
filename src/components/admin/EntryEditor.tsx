@@ -8,7 +8,7 @@ import { renderBlocks, alignOf } from "../../lib/blocks";
 import { adminFetch } from "./api";
 import MediaLibrary from "./MediaLibrary";
 
-type Block = { t: string; text?: string; cite?: string; src?: string; alt?: string; caption?: string; credit?: string; items?: string[]; align?: "full" | "left" | "right" };
+type Block = { t: string; text?: string; cite?: string; src?: string; alt?: string; caption?: string; credit?: string; items?: string[]; align?: "full" | "left" | "right"; title?: string; photos?: { src: string; alt?: string; caption?: string; credit?: string }[] };
 interface Props {
   module: Module;
   item: Record<string, any> | null;
@@ -431,6 +431,7 @@ function RichEditor({ blocks, onChange, disabled }: { blocks: Block[]; onChange:
               </div>
             )}
             {b.t === "hr" && <hr />}
+            {b.t === "gallery" && <small className="muted">Gallery{b.title ? ` “${b.title}”` : ""}: {b.photos?.length ?? 0} photos, each with its own caption and alt text. Use Preview to see it.</small>}
           </div>
         </Fragment>))}
         <div className="be-add" role="group" aria-label="Add a block at the end">

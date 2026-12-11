@@ -198,6 +198,12 @@ const ld = {
   .s-tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 32px 0 0; }
   .s-body :global(ul), .s-body :global(ol) { padding-left: 1.3em; }
   .s-body :global(li) { margin: .3em 0; }
+  /* gallery block: a grid of photographs, each with its own caption */
+  .s-body :global(.gallery-block) { clear: both; }
+  .s-body :global(.gallery-grid) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin-top: 1em; }
+  .s-body :global(.gallery-grid figure) { margin: 0; }
+  .s-body :global(.gallery-grid img) { display: block; aspect-ratio: 3 / 2; object-fit: cover; }
+  @media (max-width: 600px) { .s-body :global(.gallery-grid) { grid-template-columns: 1fr; } }
   .s-body :global(h3) { font-family: var(--font-display); font-size: clamp(22px, 2vw, 28px); line-height: 1.25; margin: 1.6em 0 .5em; }
   @media (max-width: 600px) { .s-gallery { grid-template-columns: 1fr; } }
   .s-title { margin: 18px 0 0; font-size: clamp(46px, 7.4vw, 112px); max-width: 14ch; }

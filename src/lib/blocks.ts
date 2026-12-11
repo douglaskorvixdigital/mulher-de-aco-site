@@ -8,7 +8,11 @@ export type Block =
   | { t: "quote"; text: string; cite?: string }
   | { t: "image"; src: string; alt?: string; caption?: string; credit?: string; align?: "full" | "left" | "right" }
   | { t: "ul" | "ol"; items: string[] }
+  | { t: "gallery"; title?: string; photos: GalleryPhoto[] }
   | { t: "hr" };
+
+/** One photograph of a gallery block: each keeps its own alt text, caption and credit. */
+export type GalleryPhoto = { src: string; alt?: string; caption?: string; credit?: string };
 
 export const esc = (s: string) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -56,6 +60,17 @@ export function renderBlocks(v: any, imgSrc: (src: string, w: number, beside?: b
         case "ol": {
           const items = (Array.isArray(b.items) ? b.items : []).filter((x) => typeof x === "string" && x.trim());
           return items.length ? `<${b.t}>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</${b.t}>` : "";
+        }
+        case "gallery": {
+          // a grid of photographs, each cropped to the same tile and linked to the whole picture
+          const photos = (Array.isArray(b.photos) ? b.photos : []).filter((p: any) => p && typeof p.src === "string" && p.src);
+          if (!photos.length) return "";
+          const figs = photos.map((p: GalleryPhoto) => {
+            const meta = [p.caption && `<span class="cap">${inline(p.caption)}</span>`, p.credit && `<span class="credit">${esc(p.credit)}</span>`].filter(Boolean).join(" ");
+            return `<figure><a href="${esc(imgSrc(p.src, 1600, true))}" target="_blank" rel="noopener"><img src="${esc(imgSrc(p.src, 800))}" alt="${esc(p.alt ?? "")}" loading="lazy" decoding="async" /></a>${meta ? `<figcaption>${meta}</figcaption>` : ""}</figure>`;
+          });
+          const title = b.title ? `<h2>${inline(b.title)}</h2>` : "";
+          return `<section class="gallery-block" aria-label="${esc(b.title || "Gallery")}">${title}<div class="gallery-grid">${figs.join("")}</div></section>`;
         }
         case "hr":
           return `<hr />`;

@@ -125,3 +125,22 @@ test("body image beside the text: left/right become a class, anything else stays
   assert.match(html("right"), /class="inline-figure fig-right"/);
   for (const a of [undefined, "full", "x\" onload=\"y"]) assert.match(html(a), /class="inline-figure"><img src="\/a\.jpg\?w=1400&amp;b=0"/);
 });
+
+// ── gallery block ───────────────────────────────────────────────────────────────────────────
+test("gallery block: every photo keeps its own alt, caption and credit, escaped", () => {
+  const html = renderBlocks({ blocks: [{ t: "gallery", title: "Gallery", photos: [
+    { src: "https://static.wixstatic.com/media/a~mv2.jpg", alt: 'Runners "at" dawn', caption: "The start", credit: "Foto: X" },
+    { src: "", alt: "dropped" },
+  ] }] });
+  assert.match(html, /<section class="gallery-block" aria-label="Gallery"><h2>Gallery<\/h2>/);
+  assert.equal((html.match(/<figure>/g) || []).length, 1);
+  assert.match(html, /alt="Runners &quot;at&quot; dawn"/);
+  assert.match(html, /<span class="cap">The start<\/span> <span class="credit">Foto: X<\/span>/);
+});
+
+test("gallery block survives validation; unsafe photo sources are dropped", () => {
+  const out = clean(MODULES.stories, { body: { blocks: [{ t: "gallery", title: "G", photos: [
+    { src: "javascript:alert(1)", alt: "x" }, { src: "wix:image://v1/a~mv2.jpg/a.jpg", alt: "ok", caption: "c", credit: "cr", extra: 1 },
+  ] }] } }, { partial: true });
+  assert.deepEqual(out.body.blocks, [{ t: "gallery", title: "G", photos: [{ src: "wix:image://v1/a~mv2.jpg/a.jpg", alt: "ok", caption: "c", credit: "cr" }] }]);
+});

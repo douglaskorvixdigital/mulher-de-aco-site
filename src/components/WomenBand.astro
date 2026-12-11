@@ -6,7 +6,7 @@ import { imgSrc } from "../wix/media";
 import { WOMEN_PHOTOS } from "../lib/site";
 
 interface Props { pick?: number[]; kicker?: string; title: string; text?: string; cta?: { label: string; href: string }; tone?: "light" | "mist" }
-const { pick = [0, 1, 2, 3, 4, 5], kicker = "Women everywhere", title, text, cta, tone = "light" } = Astro.props;
+const { pick = [], kicker = "Women everywhere", title, text, cta, tone = "light" } = Astro.props;
 const photos = pick.map((i) => WOMEN_PHOTOS[i]).filter(Boolean);
 ---
 <section class:list={["wb", tone === "mist" && "on-mist"]} aria-label={kicker}>
@@ -17,14 +17,16 @@ const photos = pick.map((i) => WOMEN_PHOTOS[i]).filter(Boolean);
       {text && <p class="wb-text serif">{text}</p>}
       {cta && <a class="btn btn-royal" href={cta.href}>{cta.label} <span class="arr" aria-hidden="true">→</span></a>}
     </div>
-    <ul class="wb-grid" style={`--n:${photos.length}`}>
-      {photos.map((p, i) => (
-        <li data-reveal style={`--d:${i * 60}ms`}>
-          <img src={imgSrc(p.src, 480, 640)} srcset={`${imgSrc(p.src, 320, 427)} 320w, ${imgSrc(p.src, 480, 640)} 480w, ${imgSrc(p.src, 720, 960)} 720w`} sizes="(max-width: 700px) 46vw, 16vw" width="480" height="640" alt={p.alt} loading="lazy" decoding="async" style={p.focus ? `object-position:${p.focus}` : undefined} />
-        </li>
-      ))}
-    </ul>
-    <p class="meta wb-note">Illustrative photographs.</p>
+    {photos.length > 0 && (
+      <ul class="wb-grid" style={`--n:${photos.length}`}>
+        {photos.map((p, i) => (
+          <li data-reveal style={`--d:${i * 60}ms`}>
+            <img src={imgSrc(p.src, 480, 640)} srcset={`${imgSrc(p.src, 320, 427)} 320w, ${imgSrc(p.src, 480, 640)} 480w, ${imgSrc(p.src, 720, 960)} 720w`} sizes="(max-width: 700px) 46vw, 16vw" width="480" height="640" alt={p.alt} loading="lazy" decoding="async" style={p.focus ? `object-position:${p.focus}` : undefined} />
+          </li>
+        ))}
+      </ul>
+    )}
+    {photos.length > 0 && <p class="meta wb-note">Illustrative photographs.</p>}
   </div>
 </section>
 

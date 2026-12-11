@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="A Mulher de Aço">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0E2E8F"/>
+      <stop offset="1" stop-color="#0B1F4D"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" fill="url(#bg)"/>
+  <g fill="none" stroke="#FFD98A" stroke-width="9" stroke-linecap="round">
+    <circle cx="96" cy="96" r="60"/>
+    <ellipse cx="96" cy="96" rx="25" ry="60"/>
+    <path d="M36 96h120M44 66h104M44 126h104"/>
+  </g>
+</svg>

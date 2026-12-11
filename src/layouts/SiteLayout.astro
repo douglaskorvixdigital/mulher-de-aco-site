@@ -41,7 +41,7 @@ const orgLd = {
   "@type": "NewsMediaOrganization",
   name: "A Mulher de Aço — The Woman of Steel",
   url: origin,
-  logo: `${origin}/favicon.svg`,
+  logo: `${origin}/icons/icon-512.png`,
   email: settings.editorialEmail,
   sameAs: [...new Set([...SOCIAL.map((s) => s.url), ...(settings.social ?? []).map((s: any) => s.url).filter(Boolean)])],
 };
@@ -56,7 +56,13 @@ const orgLd = {
     <script is:inline>
       document.documentElement.classList.add("js");
     </script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {/* The host serves a blank 16x16 placeholder for every /favicon.* path, so the brand icons
+        live under /icons/ and are declared explicitly. 48px+ is what Google needs to index one. */}
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icons/icon-96.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/icon-48.png" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={uiFont} as="font" type="font/woff2" crossorigin />
     {!Astro.slots.has("seo-tags") && <title>{fullTitle}</title>}

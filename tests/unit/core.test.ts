@@ -144,3 +144,10 @@ test("gallery block survives validation; unsafe photo sources are dropped", () =
   ] }] } }, { partial: true });
   assert.deepEqual(out.body.blocks, [{ t: "gallery", title: "G", photos: [{ src: "wix:image://v1/a~mv2.jpg/a.jpg", alt: "ok", caption: "c", credit: "cr" }] }]);
 });
+
+// ── moved pages ─────────────────────────────────────────────────────────────────────────────
+import { movedStory } from "../../src/lib/moved";
+test("an article moved to Events points at its event page; others stay put", () => {
+  assert.equal(movedStory("centro-civico-ecuatoriano-danbury-navidad-2026"), "/events/christmas-celebration-ecuadorian-civic-center-danbury-2026");
+  assert.equal(movedStory("norte-run-2026-mata-do-milho-joao-dourado"), null);
+});

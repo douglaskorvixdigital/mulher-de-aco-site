@@ -12,8 +12,11 @@ import { unavailable } from "../../lib/server/unavailable";
 import { subjectHref } from "../../lib/sections";
 import { coverImage } from "../../lib/cover";
 import AdminTools from "../../components/AdminTools.astro";
+import { movedStory } from "../../lib/moved";
 
 const { slug = "" } = Astro.params;
+const moved = movedStory(slug);
+if (moved) return Astro.redirect(moved, 301);
 const wantsPreview = Astro.url.searchParams.has("preview");
 const staff = wantsPreview ? await getStaff() : null;
 const preview = !!staff;

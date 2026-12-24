@@ -6,7 +6,7 @@ import { iso } from "../../lib/server/cms";
 import { paragraphs, lines } from "../../lib/blocks";
 import { imgSrc } from "../../wix/media";
 import { unavailable } from "../../lib/server/unavailable";
-import { eventFormat, EVENT_CATEGORY } from "../../lib/live";
+import { eventFormat, eventOrganizer, EVENT_CATEGORY } from "../../lib/live";
 import AdminTools from "../../components/AdminTools.astro";
 
 const preview = Astro.url.searchParams.has("preview") && !!(await getStaff());
@@ -37,7 +37,7 @@ const ld = {
   eventAttendanceMode: `https://schema.org/${format === "online" ? "Online" : format === "hybrid" ? "Mixed" : "Offline"}EventAttendanceMode`,
   ...(place && format !== "online" ? { location: { "@type": "Place", name: e.venue || place, address: [e.address, e.city, e.country].filter(Boolean).join(", ") || place } } : {}),
   ...(image ? { image: [image] } : {}),
-  organizer: { "@type": "Organization", name: "A Mulher de Aço — The Woman of Steel" },
+  ...eventOrganizer(e),
 };
 ---
 <SiteLayout title={e.seoTitle || e.title} description={e.seoDescription || e.subtitle || undefined} image={image || undefined} noindex={preview && e.status !== "published"}>

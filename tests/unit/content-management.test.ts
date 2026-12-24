@@ -2,7 +2,7 @@
 // links, return paths and the Wix Stores product mapping. Pure functions only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrange, labelledLinks, youtubeEmbed, isHttps, podcastLinks, podcastAudio, eventFormat, dateLabel } from "../../src/lib/live";
+import { arrange, labelledLinks, youtubeEmbed, isHttps, podcastLinks, podcastAudio, eventFormat, eventOrganizer, dateLabel } from "../../src/lib/live";
 import { renderBlocks, plainText } from "../../src/lib/blocks";
 import { clean, safeReturn } from "../../src/lib/validate";
 import { MODULES } from "../../src/lib/modules";
@@ -91,6 +91,12 @@ test("event format falls back to the old online tick; unknown time zones don't c
   assert.equal(eventFormat({ format: "hybrid", isOnline: true }), "hybrid");
   assert.equal(eventFormat({}), "in-person");
   assert.equal(dateLabel("2026-11-26T12:00:00Z", "Not/AZone"), "26 November 2026");
+});
+
+test("event organizer: the one named on the event, never the magazine by default", () => {
+  assert.deepEqual(eventOrganizer({ organizer: " CRDS Eventos Angola " }), { organizer: { "@type": "Organization", name: "CRDS Eventos Angola" } });
+  assert.deepEqual(eventOrganizer({}), {});
+  assert.deepEqual(eventOrganizer({ organizer: "  " }), {});
 });
 
 test("return paths: only paths on this site", () => {

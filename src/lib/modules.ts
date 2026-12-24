@@ -163,6 +163,7 @@ export const MODULES: Record<string, Module> = {
       { key: "title", label: "Title", type: "text", required: true },
       { key: "subtitle", label: "Subtitle", type: "text" },
       { key: "description", label: "Description", type: "textarea" },
+      { key: "organizer", label: "Organizer", type: "text", help: "Who runs the event, as search engines will read it. Leave empty if unsure." },
       { key: "venue", label: "Venue", type: "text" },
       { key: "address", label: "Address", type: "text" },
       { key: "city", label: "City", type: "text" },

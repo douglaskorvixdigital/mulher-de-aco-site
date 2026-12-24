@@ -83,6 +83,12 @@ export const isHttps = (v: any): v is string => typeof v === "string" && v.start
 /** in-person | online | hybrid — events saved before "format" existed carry the old isOnline tick. */
 export const eventFormat = (e: Item): "in-person" | "online" | "hybrid" =>
   e.format === "online" || e.format === "hybrid" || e.format === "in-person" ? e.format : e.isOnline ? "online" : "in-person";
+/** Structured data for who runs the event. The magazine also lists events it does not organise, so
+ *  an event without a named organiser declares none — never the magazine by default. */
+export const eventOrganizer = (e: Item): { organizer?: { "@type": "Organization"; name: string } } => {
+  const name = typeof e.organizer === "string" ? e.organizer.trim() : "";
+  return name ? { organizer: { "@type": "Organization", name } } : {};
+};
 export const EVENT_CATEGORY: Record<string, string> = { launch: "Launch", conversation: "Conversation", gathering: "Gathering", workshop: "Workshop", award: "Award", other: "" };
 
 /** The episode's playable audio: the uploaded file, else the external link (https only). */

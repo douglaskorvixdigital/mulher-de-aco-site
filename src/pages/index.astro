@@ -6,6 +6,9 @@
 // real published content and has an honest empty state — nothing is invented to fill a gap.
 import SiteLayout from "../layouts/SiteLayout.astro";
 import Intro from "../components/intro/Intro.astro";
+import ChristmasCard from "../components/season/ChristmasCard.astro";
+import { activeSeason } from "../lib/season";
+import { CHRISTMAS } from "../lib/season-christmas";
 import StoryCard from "../components/StoryCard.astro";
 import NewsletterForm from "../components/NewsletterForm.astro";
 import EditorialPhoto from "../components/EditorialPhoto.astro";
@@ -41,19 +44,33 @@ const editionHref = edition ? `/magazine/${edition.slug}` : "/magazine";
 const cover = edition?.cover ? imgSrc(edition.cover, 900, 1186) : "/images/edicao-01-capa.webp";
 const fmt = (v: any, o: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) => { const d = iso(v); return d ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(new Date(d)) : ""; };
 const COVER_LINES = ["Leadership without borders", "A strong woman, a brighter world", "From Brazil to the world", "Education, sports, culture, community"];
+// seasonal card (src/lib/season.ts): outside its period none of it reaches the page
+const testNow = import.meta.env.DEV ? Number(Astro.url.searchParams.get("season-now")) : 0;
+const now = testNow || Date.now();
+const season = activeSeason(now);
+if (season) Astro.response.headers.set("Cache-Control", "private, no-cache, must-revalidate");
 const sections = (home.sections ?? []).filter((s: any) => s.visible !== false).map((s: any) => s.id);
 const titleWords = String(home.heroTitle || "A Mulher de Aço").split(" ");
 const split = Math.ceil(titleWords.length / 2);
 const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split).join(" ")].filter(Boolean);
 ---
 <SiteLayout bleed description={settings.seoDescription}>
+  {season && (
+    <script is:inline slot="head" define:vars={{ key: `mda-season:${season.id}`, hash: `#${season.hash}` }}>
+      // the seasonal card opens once per session, or on demand with its hash; it takes the entrance's place
+      try {
+        if (location.hash.split("?")[0] === hash || (!sessionStorage.getItem(key) && location.hash !== "#jornada")) document.documentElement.dataset.seasonOpen = "1";
+      } catch (e) {}
+    </script>
+  )}
   <script is:inline slot="head">
     // the entrance plays once per session (or on demand with #jornada), and never under reduced motion
     try {
       var seen = sessionStorage.getItem("mda-intro-done");
-      if ((!seen || location.hash === "#jornada") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("intro-on");
+      if (!document.documentElement.dataset.seasonOpen && (!seen || location.hash === "#jornada") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("intro-on");
     } catch (e) {}
   </script>
+  {season && <ChristmasCard id={season.id} hash={season.hash} endsAt={season.endsAt} now={now} />}
   <Intro />
 
   {previewDraft && <div class="home-preview" role="note"><strong>Preview of the draft Home</strong> — visitors still see the published version. <a href="/admin/home">Back to the editor</a></div>}
@@ -75,7 +92,14 @@ const titleLines = [titleWords.slice(0, split).join(" "), titleWords.slice(split
           {home.heroPrimaryLabel && <a class="btn btn-gold" href={home.heroPrimaryHref || editionHref}>{home.heroPrimaryLabel} <span class="arr" aria-hidden="true">→</span></a>}
           {home.heroSecondaryLabel && <a class="btn btn-line hero-line-btn" href={home.heroSecondaryHref || "/partnerships"}>{home.heroSecondaryLabel}</a>}
         </div>
-        <a class="replay label" href="/#jornada" data-in>↺ Replay the journey</a>
+        {season ? (
+          <div class="hero-links" data-in>
+            <a class="replay label" href="/#jornada">↺ Replay the journey</a>
+            <button type="button" class="xm-call" data-season-call><svg viewBox="0 0 120 200" aria-hidden="true"><path fill="currentColor" d="M60 0C62 38 66 50 74 56C84 60 98 62 120 64C98 66 84 68 74 73C65 82 62 104 60 200C58 104 55 82 46 73C36 68 22 66 0 64C22 62 36 60 46 56C54 50 58 38 60 0Z"/></svg><span data-t="call">{CHRISTMAS.en.call}</span></button>
+          </div>
+        ) : (
+          <a class="replay label" href="/#jornada" data-in>↺ Replay the journey</a>
+        )}
       </div>
     </section>
 

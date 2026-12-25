@@ -1,0 +1,223 @@
+---
+// The Christmas 2026 card: a bordeaux cover with a golden star; the star opens it like a printed card
+// onto Maria's letter. Rendered by the Home only while the campaign runs (src/lib/season.ts); behaviour
+// in src/scripts/season.ts. A native <dialog> keeps focus, Escape and the page behind in order.
+import { CHRISTMAS } from "../../lib/season-christmas";
+import seasonScript from "virtual:season-script";
+interface Props { id: string; hash: string; endsAt: number; now: number }
+const { id, hash, endsAt, now } = Astro.props;
+const c = CHRISTMAS.en;
+
+// pine boughs, drawn needle by needle (seeded, so every render is the same)
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const n = (v: number) => Math.round(v);
+const tones = ["", "", ""];
+const lights: [number, number, number][] = [];
+const bough = (x: number, y: number, ang: number, len: number, bend: number, depth = 0) => {
+  const steps = Math.round(len / 5);
+  let wood = `M${n(x)} ${n(y)}`;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    ang += bend / steps;
+    x += Math.cos(ang) * 5; y += Math.sin(ang) * 5;
+    wood += `L${n(x)} ${n(y)}`;
+    for (const side of [-1, 1]) {
+      const a = ang + side * (0.62 + rnd() * 0.35), l = (30 - 17 * t) * (0.75 + rnd() * 0.4) * (depth ? 0.8 : 1);
+      tones[Math.floor(rnd() * 2.35)] += `M${n(x)} ${n(y)}l${n(Math.cos(a) * l)} ${n(Math.sin(a) * l)}`;
+    }
+    if (!depth && i % 13 === 8) bough(x, y, ang + (i % 2 ? 1 : -1) * 0.75, len * 0.42 * (1 - t * 0.5), bend * 0.3, 1);
+    if (i % 17 === 12) lights.push([n(x + (rnd() - 0.5) * 22), n(y + (rnd() - 0.5) * 22), 1.6 + rnd() * 1.6]);
+  }
+  tones[0] += wood;
+};
+bough(-20, 60, 0.12, 400, 0.5);
+bough(-20, 10, 0.35, 330, 0.75);
+bough(40, -20, 0.95, 300, 0.55);
+bough(-10, 130, 0.75, 210, 0.7);
+const dust = Array.from({ length: 16 }, () => ({ x: n(rnd() * 100), y: n(rnd() * 100), s: (1.5 + rnd() * 2).toFixed(1), d: (rnd() * -14).toFixed(1), t: (10 + rnd() * 9).toFixed(1) }));
+const STAR = "M60 0C62 38 66 50 74 56C84 60 98 62 120 64C98 66 84 68 74 73C65 82 62 104 60 200C58 104 55 82 46 73C36 68 22 66 0 64C22 62 36 60 46 56C54 50 58 38 60 0Z";
+const GLINT = "M60 64L84 40L68 64L84 88L60 72L36 88L52 64L36 40L60 56Z";
+---
+<dialog id="season-card" class="xm notranslate" translate="no" lang="en" aria-labelledby="xm-title" data-nosnippet data-id={id} data-hash={hash} data-ends={endsAt} data-now={now}>
+  <button type="button" class="xm-skip" data-dismiss><span data-t="skip">{c.skip}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+
+  <div class="xm-inside" data-inside hidden>
+    <article class="xm-paper">
+      <section class="xm-got" data-got hidden>
+        <h3 data-got-title></h3>
+        <p data-got-text></p>
+      </section>
+      <header class="xm-head">
+        <span class="xm-maria" role="img" aria-label="Maria Barile"></span>
+        <h2 class="xm-letter-title" tabindex="-1" data-t="letterTitle">{c.letterTitle}</h2>
+      </header>
+      <div class="xm-text" data-letter>{c.paragraphs.map((p) => <p>{p}</p>)}</div>
+      <p class="xm-wish" data-t="wish">{c.wish}</p>
+      <footer class="xm-sign">
+        <p data-t="closing">{c.closing}</p>
+        <p class="xm-name">Maria Barile</p>
+        <p class="xm-role" data-t="role">{c.role}</p>
+        <p class="xm-motto" data-t="motto">{c.motto}</p>
+        <p><a href="https://www.amulherdeaco.com" data-dismiss>www.amulherdeaco.com</a></p>
+      </footer>
+      <div class="xm-actions">
+        <a class="xm-btn xm-main" data-wa target="_blank" rel="noopener noreferrer" href="https://wa.me/" data-t="whatsapp">{c.whatsapp}</a>
+        <button type="button" class="xm-btn" data-copy data-t="copy">{c.copy}</button>
+        <button type="button" class="xm-btn" data-link data-t="link">{c.link}</button>
+      </div>
+      <p class="xm-status" role="status" data-status></p>
+    </article>
+
+    <section class="xm-own" aria-labelledby="xm-own-title">
+      <h2 id="xm-own-title" data-t="ownTitle">{c.ownTitle}</h2>
+      <p data-t="ownText">{c.ownText}</p>
+      <form data-own autocomplete="off">
+        <label><span data-t="to">{c.to}</span><input name="to" maxlength="40" autocomplete="off" /></label>
+        <label><span data-t="from">{c.from}</span><input name="from" maxlength="40" autocomplete="off" /></label>
+      </form>
+      <blockquote data-own-text></blockquote>
+      <div class="xm-actions">
+        <a class="xm-btn xm-main" data-own-wa target="_blank" rel="noopener noreferrer" href="https://wa.me/" data-t="ownWhatsapp">{c.ownWhatsapp}</a>
+        <button type="button" class="xm-btn" data-own-copy data-t="ownCopy">{c.ownCopy}</button>
+      </div>
+      <p class="xm-status" role="status" data-own-status></p>
+      <p class="xm-privacy" data-t="privacy">{c.privacy}</p>
+      <button type="button" class="xm-back" data-dismiss data-t="back">{c.back}</button>
+    </section>
+  </div>
+
+  <div class="xm-cover" data-cover>
+    <svg width="0" height="0" class="xm-defs" aria-hidden="true"><defs>
+      <g id="xm-pine" fill="none" stroke-linecap="round">
+        <path d={tones[0]} stroke="#14402F" stroke-width="2"/><path d={tones[1]} stroke="#23604A" stroke-width="1.6"/><path d={tones[2]} stroke="#B79A5E" stroke-width="1"/>
+        <g fill="#FFE9B8" stroke="none">{lights.map(([x, y, r]) => <><circle cx={x} cy={y} r={(r * 4).toFixed(1)} opacity=".14"/><circle cx={x} cy={y} r={r.toFixed(1)}/></>)}</g>
+      </g>
+      <linearGradient id="xm-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3D0"/><stop offset=".45" stop-color="#EBCB86"/><stop offset="1" stop-color="#B98A3C"/></linearGradient>
+    </defs></svg>
+    <div class="xm-door xm-l" aria-hidden="true"><svg class="xm-pine" viewBox="0 0 460 400"><use href="#xm-pine"/></svg></div>
+    <div class="xm-door xm-r" aria-hidden="true"><svg class="xm-pine" viewBox="0 0 460 400"><use href="#xm-pine"/></svg></div>
+    <div class="xm-dust" aria-hidden="true">{dust.map((d) => <i style={`left:${d.x}%;top:${d.y}%;width:${d.s}px;height:${d.s}px;animation-delay:${d.d}s;animation-duration:${d.t}s`}></i>)}</div>
+    <span class="xm-ray" aria-hidden="true"></span>
+    <div class="xm-front">
+      <p class="xm-brand">A MULHER DE AÇO<span data-t="tagline">{c.tagline}</span></p>
+      <h2 id="xm-title" class="xm-title" tabindex="-1" autofocus data-t="title">{c.title}</h2>
+      <button type="button" class="xm-star" data-star aria-label={c.star} data-t-aria="star">
+        <span class="xm-halo" aria-hidden="true"></span>
+        <svg viewBox="0 0 120 200" aria-hidden="true"><path d={GLINT} fill="#D9B56C"/><path d={STAR} fill="url(#xm-gold)"/></svg>
+      </button>
+      <p class="xm-hint" data-t="hint">{c.hint}</p>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline>
+  // open before the first paint in the ordinary case; everything else waits for season.ts
+  (function () {
+    var d = document.getElementById("season-card"), h = document.documentElement;
+    if (h.dataset.seasonOpen !== "1" || !d.showModal || location.search.indexOf("_x_tr_tl") > -1 || location.hash.indexOf("?") > -1) return;
+    if (Math.abs(Date.now() - Number(d.dataset.now)) > 60000) return;
+    d.showModal();
+  })();
+</script>
+<script type="application/json" id="season-copy" set:html={JSON.stringify(CHRISTMAS).replace(/</g, "\\u003c")} />
+{/* Inline and self-contained (bundled in astro.config.mjs): Google's translated copy of the page, which
+    is how the site is read in Portuguese and Spanish, refuses module files from this origin. */}
+<script is:inline set:html={seasonScript} />
+
+<style is:global>
+  html:has(.xm[open]) { overflow: hidden; }
+  .xm { --wine: #4C0D1E; --wine-deep: #26060F; --champagne: #F1DBAA; --pine: #0E2C21; --paper: #FFFBF3; --ink: #3A0E19; position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--champagne); background: var(--pine); transition: opacity 420ms var(--ease-out); }
+  .xm::backdrop { background: var(--wine-deep); transition: opacity 420ms; }
+  .xm.leaving, .xm.leaving::backdrop { opacity: 0; }
+  .xm [hidden] { display: none !important; }
+  .xm p, .xm h2, .xm h3 { margin: 0; }
+  .xm [tabindex="-1"]:focus { outline: none; }
+  .xm :focus-visible { outline: 2px solid #FFE6AE; outline-offset: 4px; }
+  .xm-defs { position: absolute; }
+
+  .xm-skip { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 14px); right: max(16px, env(safe-area-inset-right, 0px)); display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border: 1px solid rgba(241, 219, 170, .45); border-radius: 999px; background: rgba(28, 6, 13, .82); color: #FFF3D9; font: 500 14px/1 var(--font-sans); cursor: pointer; }
+  .xm-skip:hover { background: #1C060D; border-color: var(--champagne); }
+  .xm-skip svg { width: 11px; height: 11px; }
+
+  /* cover: two leaves that meet in the middle */
+  .xm-cover { position: absolute; inset: 0; z-index: 2; overflow: hidden; perspective: 1800px; }
+  .xm-door { position: absolute; top: 0; bottom: 0; width: 50.05%; overflow: hidden; background: var(--wine); backface-visibility: hidden; }
+  .xm-l { left: 0; transform-origin: left; background: radial-gradient(130% 90% at 100% 48%, #74182F 0%, var(--wine) 42%, var(--wine-deep) 100%); }
+  .xm-r { right: 0; transform-origin: right; background: radial-gradient(130% 90% at 0% 48%, #74182F 0%, var(--wine) 42%, var(--wine-deep) 100%); }
+  .xm-pine { position: absolute; top: 0; left: 0; width: clamp(230px, 40vw, 620px); height: auto; overflow: visible; }
+  .xm-r .xm-pine { left: auto; right: 0; transform: scaleX(-1); }
+  .xm-dust i { position: absolute; border-radius: 50%; background: #FFE3A6; box-shadow: 0 0 8px 1px rgba(255, 215, 140, .7); opacity: 0; animation: xm-dust 14s linear infinite; }
+  @keyframes xm-dust { 0% { opacity: 0; transform: translateY(-12px); } 25%, 65% { opacity: .75; } 100% { opacity: 0; transform: translateY(70px); } }
+  .xm-ray { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: linear-gradient(180deg, rgba(255, 236, 190, 0), #FFF3D0 30%, #FFF3D0 70%, rgba(255, 236, 190, 0)); box-shadow: 0 0 40px 10px rgba(255, 222, 150, .55); transform: scaleY(0); opacity: 0; }
+  .xm-front { position: absolute; inset: 0; display: grid; align-content: center; align-content: safe center; justify-items: center; overflow-y: auto; text-align: center; padding: calc(env(safe-area-inset-top, 0px) + 76px) 24px calc(env(safe-area-inset-bottom, 0px) + 28px); }
+  .xm-brand { display: grid; gap: 6px; font: 500 clamp(17px, 1.5vw, 21px)/1.1 var(--font-display); letter-spacing: .16em; text-indent: .16em; }
+  .xm-brand span { font: italic 400 17px/1.2 var(--font-serif); letter-spacing: 0; text-indent: 0; }
+  .xm-title { margin-top: clamp(20px, 4.5vh, 44px) !important; max-width: 13ch; font-family: var(--font-display); font-weight: 400; font-variation-settings: "opsz" 144, "SOFT" 50; font-size: clamp(42px, min(7.4vw, 11.5vh), 104px); line-height: 1; letter-spacing: -.015em; color: #FFF6E3; }
+  .xm-star { position: relative; margin-top: clamp(16px, 3.5vh, 34px); padding: 0 24px; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .xm-star svg { position: relative; display: block; height: clamp(130px, 25vh, 230px); width: auto; transition: transform 500ms var(--ease-out); }
+  .xm-star:hover svg { transform: scale(1.06); }
+  .xm-star:active svg { transform: scale(.96); }
+  .xm-halo { position: absolute; left: 50%; top: 33%; width: 300px; height: 300px; margin: -150px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 155, .6), rgba(255, 205, 120, .2) 45%, rgba(255, 205, 120, 0)); animation: xm-halo 2.8s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes xm-halo { from { opacity: .5; transform: scale(.86); } to { opacity: 1; transform: scale(1.06); } }
+  .xm-hint { position: relative; margin-top: 10px !important; font: 400 19px/1.4 var(--font-serif); color: #FBEBCB; }
+  .xm-spark { position: absolute; z-index: 3; width: 5px; height: 5px; border-radius: 50%; background: #FFF0C8; box-shadow: 0 0 10px 2px rgba(255, 220, 150, .8); pointer-events: none; }
+
+  .xm.opening .xm-front { opacity: 0; transition: opacity 420ms ease-out 260ms; pointer-events: none; }
+  .xm.opening .xm-star svg { transform: scale(1.22); }
+  .xm.opening .xm-ray { transform: scaleY(1); opacity: 1; transition: transform 620ms var(--ease-cine), opacity 200ms; }
+  .xm.parting .xm-ray { opacity: 0; transition: opacity 700ms ease-out; }
+  .xm.parting .xm-l { transform: rotateY(-102deg); transition: transform 1250ms var(--ease-cine); }
+  .xm.parting .xm-r { transform: rotateY(102deg); transition: transform 1250ms var(--ease-cine); }
+  .xm.parting .xm-dust { opacity: 0; transition: opacity 500ms; }
+
+  /* inside: the letter */
+  .xm-inside { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top, 0px) + 84px) 20px calc(env(safe-area-inset-bottom, 0px) + 56px); background: radial-gradient(90% 70% at 50% 0%, #1F5040 0%, var(--pine) 60%, #081C15 100%) fixed; }
+  .xm-paper { max-width: 700px; margin: 0 auto; padding: clamp(32px, 6vw, 68px) clamp(24px, 6.5vw, 76px); background: var(--paper); color: var(--ink); border-radius: 3px; box-shadow: 0 0 0 1px #CDA75C, 0 40px 90px -30px rgba(0, 0, 0, .7); }
+  .xm-paper :focus-visible { outline-color: #7A1C33; }
+  .xm-got { margin-bottom: 40px; padding-bottom: 34px; border-bottom: 1px solid #D9BE86; }
+  .xm-got h3 { font: 500 24px/1.2 var(--font-display); color: #7A1C33; overflow-wrap: anywhere; }
+  .xm-got p { margin-top: 12px; font: 400 19px/1.55 var(--font-serif); white-space: pre-line; overflow-wrap: anywhere; }
+  .xm-head { display: grid; gap: 22px; justify-items: start; }
+  .xm-maria { width: 104px; height: 128px; border-radius: 52px 52px 3px 3px; background: url("/images/edicao-01-capa.webp") no-repeat; background-size: 428px auto; background-position: -157px -131px; box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #CDA75C; }
+  .xm-letter-title { font-family: var(--font-display); font-weight: 400; font-variation-settings: "opsz" 144, "SOFT" 50; font-size: clamp(38px, 6vw, 58px); line-height: 1.02; letter-spacing: -.015em; color: #6B142B; }
+  .xm-text { display: grid; gap: 1.05em; margin-top: 30px; font: 400 clamp(19px, 1.5vw, 21px)/1.6 var(--font-serif); }
+  .xm-wish { margin-top: 38px !important; font: 500 clamp(25px, 3.6vw, 34px)/1.18 var(--font-display); color: #6B142B; text-wrap: balance; }
+  .xm-sign { display: grid; gap: 4px; margin-top: 34px; font: 400 18px/1.5 var(--font-serif); }
+  .xm-name { font: italic 400 38px/1.25 var(--font-display) !important; color: #6B142B; }
+  .xm-role { font: 500 14px/1.5 var(--font-sans); }
+  .xm-sign a { text-underline-offset: 4px; }
+  .xm-motto { margin-top: 18px !important; font-style: italic; color: #7A5615; }
+  .xm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px; }
+  .xm-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 15px/1.1 var(--font-sans); text-decoration: none; cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick); }
+  .xm-paper .xm-btn:hover { background: #F6E9CF; }
+  .xm-paper .xm-main, .xm-paper .xm-main:hover { background: #6B142B; border-color: #6B142B; color: #FFF6E3; }
+  .xm-paper .xm-main:hover { background: #4C0D1E; }
+  .xm-status { min-height: 1.5em; margin-top: 12px !important; font: 500 14px/1.5 var(--font-sans); }
+
+  .xm-own { max-width: 700px; margin: 56px auto 0; padding: 0 clamp(4px, 6.5vw, 76px); color: #F7EBD2; }
+  .xm-own h2 { font: 400 clamp(28px, 4vw, 38px)/1.1 var(--font-display); color: #FFF6E3; }
+  .xm-own > p { margin-top: 10px; font: 400 18px/1.5 var(--font-serif); }
+  .xm-own form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+  .xm-own label { display: grid; gap: 6px; min-width: 0; font: 500 14px/1.3 var(--font-sans); }
+  .xm-own input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #CDA75C; border-radius: 4px; background: var(--paper); color: var(--ink); font: 400 17px/1.2 var(--font-sans); }
+  .xm-own blockquote { margin: 22px 0 0; font: italic 400 20px/1.5 var(--font-serif); white-space: pre-line; overflow-wrap: anywhere; color: #FFF6E3; }
+  .xm-own .xm-actions { margin-top: 24px; }
+  .xm-own .xm-main { background: #EBCB86; border-color: #EBCB86; color: #2B0A12; }
+  .xm-own .xm-main:hover { background: #FFE3A6; }
+  .xm-own .xm-btn:not(.xm-main):hover { background: rgba(255, 255, 255, .1); }
+  .xm-own .xm-privacy { font: 400 14px/1.5 var(--font-sans); color: #D9D3BD; }
+  .xm-back { margin-top: 34px; padding: 10px 0; min-height: 44px; border: 0; background: none; color: #FFE3A6; font: 600 16px/1.2 var(--font-sans); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+  @media (max-width: 520px) { .xm-own form { grid-template-columns: 1fr; } .xm-actions .xm-btn { flex: 1 1 100%; } .xm-pine { width: 62vw; } .xm-l .xm-pine { left: -24px; top: -20px; } .xm-r .xm-pine { right: -24px; top: -20px; } }
+  /* over the letter on a phone the close button is only its cross, so it never covers the text */
+  @media (max-width: 860px) { .xm.reading .xm-skip { width: 44px; padding: 0; justify-content: center; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 10px); } .xm.reading .xm-skip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .xm-inside { padding-top: calc(env(safe-area-inset-top, 0px) + 64px); } }
+  @media (prefers-reduced-motion: reduce) { .xm-dust { display: none; } .xm-halo { animation: none; } }
+  @media (forced-colors: active) { .xm-btn, .xm-skip { border: 1px solid ButtonText; } }
+
+  /* the way back to the card, beside "Replay the journey" */
+  .hero-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+  .xm-call { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 18px 0 14px; border: 1px solid rgba(241, 219, 170, .5); border-radius: 999px; background: #5A1025; color: #FFEFCB; font: 500 14px/1.2 var(--font-sans); cursor: pointer; }
+  .xm-call svg { width: 13px; height: 22px; }
+  .xm-call:hover { background: #741A33; }
+  .xm-call:focus-visible { outline-color: #fff; }
+</style>
